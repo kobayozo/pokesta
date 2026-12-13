@@ -3,7 +3,7 @@ export function ClockFace({ hour = null, minute = 0 }: { hour?: number | null; m
   const minuteAngle = hour == null ? null : minute * 6
   return (
     <span className="clock" data-minute={hour == null ? undefined : minute}>
-      <img src={`${import.meta.env.BASE_URL}clock.png`} alt="" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}clock.webp`} alt="" draggable={false} decoding="async" />
       {hourAngle == null || minuteAngle == null ? null : (
         <>
           <span className="clock-rotor" style={{ transform: `rotate(${minuteAngle}deg)` }}>

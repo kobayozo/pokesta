@@ -34,7 +34,7 @@ export function PianoTap({
   const edge = EDGES[answer]
   return (
     <span className="piano piano-tap">
-      <img src={`${import.meta.env.BASE_URL}piano.png`} alt="" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}piano.webp`} alt="" draggable={false} decoding="async" />
       {EDGES.map((key, index) => (
         <button
           key={index}
@@ -66,7 +66,7 @@ export function Piano({ active = null }: { active?: number | null }) {
   const edge = active == null ? null : EDGES[active]
   return (
     <span className="piano">
-      <img src={`${import.meta.env.BASE_URL}piano.png`} alt="" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}piano.webp`} alt="" draggable={false} decoding="async" />
       {edge ? (
         <i
           className="key-glow"

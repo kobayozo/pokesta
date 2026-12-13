@@ -13,7 +13,7 @@ export function CalendarTap({
 }) {
   return (
     <span className="calendar calendar-tap">
-      <img src={`${import.meta.env.BASE_URL}calendar.png`} alt="" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}calendar.webp`} alt="" draggable={false} decoding="async" />
       {DAY_NAMES.map((name, col) => (
         <button
           key={name}
@@ -33,7 +33,7 @@ export function CalendarTap({
 export function Calendar({ active = null }: { active?: number | null }) {
   return (
     <span className="calendar">
-      <img src={`${import.meta.env.BASE_URL}calendar.png`} alt="" draggable={false} />
+      <img src={`${import.meta.env.BASE_URL}calendar.webp`} alt="" draggable={false} decoding="async" />
       {active == null ? null : <i className="day-glow" style={{ left: `${(active * 100) / 7}%` }} />}
     </span>
   )
