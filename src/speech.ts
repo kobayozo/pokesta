@@ -79,13 +79,56 @@ function pickVoice(lang: SpeakLang): SpeechSynthesisVoice | undefined {
   return voices.find((voice) => /google/i.test(voice.name)) ?? voices[0]
 }
 
+const liveTones: OscillatorNode[] = []
+
+export function stopTone(): void {
+  for (const osc of liveTones) {
+    try {
+      osc.stop()
+    } catch {
+      /* already stopped */
+    }
+  }
+  liveTones.length = 0
+}
+
+export function playTone(freq: number): void {
+  void (async () => {
+    await prepareAudio()
+    if (!ctx) return
+    stopTone()
+    const now = ctx.currentTime
+    const master = ctx.createGain()
+    master.gain.setValueAtTime(0.0001, now)
+    master.gain.exponentialRampToValueAtTime(0.28, now + 0.03)
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 1.15)
+    master.connect(ctx.destination)
+    const partials = [1, 2, 3, 4]
+    const levels = [1, 0.32, 0.14, 0.06]
+    partials.forEach((harmonic, index) => {
+      const osc = ctx!.createOscillator()
+      osc.type = 'sine'
+      osc.frequency.value = freq * harmonic
+      const gain = ctx!.createGain()
+      gain.gain.value = levels[index]
+      osc.connect(gain)
+      gain.connect(master)
+      osc.start(now)
+      osc.stop(now + 1.25)
+      liveTones.push(osc)
+    })
+  })()
+}
+
 export function stopSpeech(): void {
   ticket += 1
+  stopTone()
   nativeSpeech()?.stop()
   window.speechSynthesis?.cancel()
 }
 
 export function speak(text: string, lang: SpeakLang): void {
+  if (!text.trim()) return
   const mine = ++ticket
   const say = (attempt: number) => {
     if (mine !== ticket) return

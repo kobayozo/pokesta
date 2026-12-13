@@ -23,13 +23,16 @@ const NUMBERS = [
 type Num = (typeof NUMBERS)[number]
 
 type Round =
-  | { kind: 'count'; item: Num }
-  | { kind: 'pick'; item: Num; options: Num[] }
-  | { kind: 'group'; item: Num; options: Num[] }
+  | { kind: 'count'; item: Num; emoji: string }
+  | { kind: 'pick'; item: Num; emoji: string; options: Num[] }
+  | { kind: 'group'; item: Num; emoji: string; options: Num[] }
   | { kind: 'digit'; item: Num; options: Num[] }
   | { kind: 'read'; item: Num; options: Num[] }
+  | { kind: 'more'; emoji: string; left: number; right: number; answer: 'left' | 'same' | 'right' }
   | { kind: 'add'; a: number; b: number; answer: number; options: number[] }
   | { kind: 'sub'; a: number; b: number; answer: number; options: number[] }
+
+const MARKS = ['🍎', '⭐', '🐟', '🌸', '🍊', '🍀']
 
 const SPOKEN = ['ぜろ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう']
 
@@ -54,32 +57,46 @@ function allMath(kind: 'add' | 'sub'): Round[] {
   return rounds
 }
 
+function mark(): string {
+  return MARKS[Math.floor(Math.random() * MARKS.length)]
+}
+
+function moreRound(): Round {
+  const left = 1 + Math.floor(Math.random() * 5)
+  const right = 1 + Math.floor(Math.random() * 5)
+  const answer = left === right ? 'same' : left > right ? 'left' : 'right'
+  return { kind: 'more', emoji: mark(), left, right, answer }
+}
+
 function spoken(round: Round): string {
-  if (round.kind === 'add') return `${SPOKEN[round.a]} たす ${SPOKEN[round.b]}`
-  if (round.kind === 'sub') return `${SPOKEN[round.a]} ひく ${SPOKEN[round.b]}`
+  if (round.kind === 'add') return `${SPOKEN[round.a]}、たす、${SPOKEN[round.b]}`
+  if (round.kind === 'sub') return `${SPOKEN[round.a]}、ひく、${SPOKEN[round.b]}`
+  if (round.kind === 'more') return 'どっちがおおい'
   return round.item.name
 }
 
 function createRounds(): Round[] {
   const small = NUMBERS.filter((item) => item.count <= 6)
-  const plain = buildAnswers(NUMBERS, ROUND_COUNT - 8, (item) => item.id).map((item): Round => {
+  const plain = buildAnswers(NUMBERS, ROUND_COUNT - 4, (item) => item.id).map((item): Round => {
     const roll = Math.random()
+    const emoji = mark()
     if (item.count <= 5) {
-      if (roll < 0.34) return { kind: 'count', item }
-      if (roll < 0.67) return { kind: 'pick', item, options: withDecoys(small, item, (entry) => entry.id) }
-      return { kind: 'group', item, options: withDecoys(small, item, (entry) => entry.id) }
+      if (roll < 0.22) return { kind: 'count', item, emoji }
+      if (roll < 0.44) return { kind: 'pick', item, emoji, options: withDecoys(small, item, (entry) => entry.id) }
+      if (roll < 0.66) return { kind: 'group', item, emoji, options: withDecoys(small, item, (entry) => entry.id) }
+      return moreRound()
     }
     const options = withDecoys(NUMBERS, item, (entry) => entry.id)
     return roll < 0.5 ? { kind: 'digit', item, options } : { kind: 'read', item, options }
   })
-  return shuffle([...shuffle(allMath('add')).slice(0, 4), ...shuffle(allMath('sub')).slice(0, 4), ...plain])
+  return shuffle([...shuffle(allMath('add')).slice(0, 2), ...shuffle(allMath('sub')).slice(0, 2), ...plain])
 }
 
-function Apples({ count, className }: { count: number; className: string }) {
+function Marks({ count, emoji, className }: { count: number; emoji: string; className: string }) {
   return (
     <span className={className} aria-hidden="true">
       {Array.from({ length: count }, (_, i) => (
-        <span key={i}>🍎</span>
+        <span key={i}>{emoji}</span>
       ))}
     </span>
   )
@@ -165,7 +182,8 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
 
   function pick(id: string) {
     if (locked.current || phase !== 'ask' || round.kind === 'count') return
-    const correct = round.kind === 'add' || round.kind === 'sub' ? String(round.answer) : round.item.id
+    const correct =
+      round.kind === 'add' || round.kind === 'sub' ? String(round.answer) : round.kind === 'more' ? round.answer : round.item.id
     if (id !== correct) {
       misses.current += 1
       playSfx('wrong')
@@ -196,10 +214,40 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
     board = (
       <button type="button" className={popId ? 'apple-tap pop' : 'apple-tap'} onClick={tapApple}>
         <span className="pop-face">
-          <span className="big-apple">🍎</span>
+          <span className="big-apple">{round.emoji}</span>
           <span className="tap-hint">おして</span>
         </span>
       </button>
+    )
+  } else if (round.kind === 'more') {
+    const sides = [
+      { id: 'left', label: 'ひだり' },
+      { id: 'same', label: 'おなじ' },
+      { id: 'right', label: 'みぎ' },
+    ]
+    board = (
+      <section className="choices">
+        {sides.map((side) => {
+          const pop = popId === side.id
+          const shake = shakeId === side.id
+          const className = ['choice', pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
+          return (
+            <button
+              key={side.id}
+              type="button"
+              className={className}
+              data-correct={side.id === round.answer ? 'true' : 'false'}
+              aria-label={side.label}
+              onClick={() => pick(side.id)}
+            >
+              <span className="pop-face">
+                <span className="word-choice">{side.label}</span>
+              </span>
+              {pop ? <StarBits /> : null}
+            </button>
+          )
+        })}
+      </section>
     )
   } else if (round.kind === 'add' || round.kind === 'sub') {
     board = (
@@ -245,7 +293,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
             >
               <span className="pop-face">
                 {round.kind === 'group' ? (
-                  <Apples count={option.count} className="mini-apples" />
+                  <Marks count={option.count} emoji={round.emoji} className="mini-apples" />
                 ) : round.kind === 'read' ? (
                   <span className="word-choice">{option.name}</span>
                 ) : (
@@ -276,7 +324,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
             <>
               <p className="hint">{round.kind === 'add' ? 'たしざん' : 'ひきざん'}</p>
               <p className="math-line">
-                {round.a} {round.kind === 'add' ? 'たす' : 'ひく'} {round.b}
+                {round.a} {round.kind === 'add' ? '+' : '−'} {round.b}
               </p>
             </>
           ) : round.kind === 'group' || round.kind === 'read' ? (
@@ -284,10 +332,24 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
               <p className="hint">この かずは</p>
               <p className="prompt-digit">{round.item.digit}</p>
             </>
+          ) : round.kind === 'more' ? (
+            <>
+              <p className="hint">どっちが おおい</p>
+              <div className="versus">
+                <div className="pile">
+                  <Marks count={round.left} emoji={round.emoji} className="prompt-apples" />
+                  <span className="pile-name">ひだり</span>
+                </div>
+                <div className="pile">
+                  <Marks count={round.right} emoji={round.emoji} className="prompt-apples" />
+                  <span className="pile-name">みぎ</span>
+                </div>
+              </div>
+            </>
           ) : round.kind === 'pick' ? (
             <>
               <p className="hint">なんこかな</p>
-              <Apples count={round.item.count} className="prompt-apples" />
+              <Marks count={round.item.count} emoji={round.emoji} className="prompt-apples" />
             </>
           ) : round.kind === 'digit' ? (
             <>

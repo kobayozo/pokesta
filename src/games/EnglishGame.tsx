@@ -20,6 +20,21 @@ const WORDS = [
   { id: 'star', say: 'star', ja: 'ほし', emoji: '⭐' },
   { id: 'flower', say: 'flower', ja: 'はな', emoji: '🌸' },
   { id: 'milk', say: 'milk', ja: 'みるく', emoji: '🥛' },
+  { id: 'moon', say: 'moon', ja: 'つき', emoji: '🌙' },
+  { id: 'tree', say: 'tree', ja: 'き', emoji: '🌳' },
+  { id: 'rain', say: 'rain', ja: 'あめ', emoji: '🌧️' },
+  { id: 'hat', say: 'hat', ja: 'ぼうし', emoji: '👒' },
+  { id: 'cup', say: 'cup', ja: 'コップ', emoji: '☕' },
+  { id: 'bear', say: 'bear', ja: 'くま', emoji: '🐻' },
+  { id: 'duck', say: 'duck', ja: 'あひる', emoji: '🦆' },
+  { id: 'frog', say: 'frog', ja: 'かえる', emoji: '🐸' },
+  { id: 'bus', say: 'bus', ja: 'バス', emoji: '🚌' },
+  { id: 'egg', say: 'egg', ja: 'たまご', emoji: '🥚' },
+  { id: 'cake', say: 'cake', ja: 'ケーキ', emoji: '🎂' },
+  { id: 'house', say: 'house', ja: 'いえ', emoji: '🏠' },
+  { id: 'shoe', say: 'shoe', ja: 'くつ', emoji: '👟' },
+  { id: 'bed', say: 'bed', ja: 'ベッド', emoji: '🛏️' },
+  { id: 'pig', say: 'pig', ja: 'ぶた', emoji: '🐷' },
 ]
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ({ id: letter, say: letter }))
@@ -35,7 +50,7 @@ type Step =
 
 function buildSteps(): Step[] {
   const wordBlocks = shuffle(WORDS)
-    .slice(0, 5)
+    .slice(0, 4)
     .map((word) => {
       const choices = withDecoys(WORDS, word, (item) => item.id)
       const find: Step =
@@ -43,7 +58,7 @@ function buildSteps(): Step[] {
       return [{ kind: 'teach' as const, word }, find]
     })
   const letterBlocks = shuffle(ALPHABET)
-    .slice(0, 6)
+    .slice(0, 4)
     .map((letter) => [
       {
         kind: 'letter' as const,

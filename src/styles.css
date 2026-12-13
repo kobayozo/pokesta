@@ -33,9 +33,9 @@ button {
   flex-direction: column;
   padding:
     max(10px, env(safe-area-inset-top))
-    max(14px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+    max(32px, env(safe-area-inset-left));
 }
 
 .home {
@@ -46,9 +46,9 @@ button {
   gap: 10px;
   padding:
     max(10px, env(safe-area-inset-top))
-    max(14px, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+    max(32px, env(safe-area-inset-left));
 }
 
 .brand {
@@ -103,12 +103,14 @@ button {
 .tile:active { transform: scale(0.96); }
 
 .tile-mark { font-size: clamp(28px, 6.4vh, 44px); line-height: 1; }
+.tile-mark.kana-set { font-size: clamp(16px, 3.5vh, 24px); letter-spacing: 0; }
 .tile-mark.en {
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   color: #5b3cc4;
   font-size: clamp(32px, 7vh, 46px);
 }
 .tile-label { font-size: clamp(22px, 5vh, 34px); }
+.tile-label.long { font-size: clamp(16px, 3.6vh, 26px); }
 .hoshi-box {
   width: 100%;
   display: flex;
@@ -141,8 +143,9 @@ button {
 .tile.eigo { background: #f3d0ff; }
 .tile.kurashi { background: #ffe0b2; }
 .medal {
-  font-size: clamp(14px, 3vh, 18px);
+  font-size: clamp(12px, 2.5vh, 16px);
   line-height: 1.2;
+  white-space: nowrap;
   background: #fff6cc;
   border: 2px solid #2a2118;
   border-radius: 999px;
@@ -159,24 +162,37 @@ button {
   line-height: 1.25;
   text-align: center;
 }
-.choice .big-letter { font-size: clamp(64px, 16vh, 108px); }
+.choice .big-letter, .kanji { font-size: clamp(64px, 16vh, 108px); line-height: 1; }
+.piano { position: relative; display: block; width: min(100%, 280px); }
+.prompt .piano { width: min(100%, 420px); }
+.piano img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.key-glow {
+  position: absolute;
+  top: 47%;
+  height: 49%;
+  background: rgb(255 196 40 / 0.5);
+  box-shadow: inset 0 0 0 3px #e09a00;
+  border-radius: 0 0 6px 6px;
+  pointer-events: none;
+}
 .medal-line { margin: 0; font-size: clamp(26px, 5.5vh, 38px); }
 .titles {
   position: absolute;
   z-index: 2;
-  top: max(6px, env(safe-area-inset-top));
-  right: max(8px, env(safe-area-inset-right));
+  top: max(4px, env(safe-area-inset-top));
+  right: max(22px, env(safe-area-inset-right));
   display: flex;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 2px;
 }
-.title-pin { width: 40px; height: 46px; display: block; filter: drop-shadow(0 2px 0 rgb(42 33 24 / 0.25)); }
+.title-pin { width: 60px; height: auto; display: block; filter: drop-shadow(0 2px 0 rgb(42 33 24 / 0.18)); }
 .title-pin.now { transform: translateY(-2px) scale(1.08); }
-.title-icon { width: 100%; height: 100%; display: block; }
+.title-icon { width: 100%; height: auto; display: block; }
 .back-home {
   position: absolute;
   z-index: 3;
-  top: max(6px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
+  left: max(22px, env(safe-area-inset-left));
   min-height: 0;
   padding: 3px 10px;
   border-width: 2px;
@@ -214,7 +230,7 @@ button {
 }
 .fanfare-badge {
   position: relative;
-  width: min(40vh, 210px);
+  width: min(46vh, 250px);
   animation: badge-pop 0.75s cubic-bezier(.2, 1.7, .3, 1) both;
 }
 .fanfare-badge .title-icon { width: 100%; height: auto; }
@@ -255,6 +271,7 @@ button {
   border: 4px solid #2a2118;
   border-radius: 28px;
   min-height: 0;
+  min-width: 0;
   padding: 10px 12px;
   overflow: hidden;
 }
@@ -324,6 +341,7 @@ button {
   display: flex;
   gap: 12px;
   min-height: 0;
+  min-width: 0;
   padding: 12px;
   overflow: hidden;
 }
@@ -408,7 +426,10 @@ button {
   justify-content: center;
   line-height: 1.05;
 }
-.prompt-apples { max-width: 220px; gap: 4px; font-size: 44px; }
+.versus { display: flex; width: 100%; min-width: 0; align-items: flex-start; justify-content: center; gap: 12px; }
+.pile { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pile-name { font-size: clamp(16px, 3.4vh, 22px); line-height: 1; }
+.prompt-apples { max-width: 100%; gap: 4px; font-size: clamp(26px, 6vh, 40px); }
 .mini-apples { max-width: 200px; gap: 4px; font-size: 42px; }
 .choice .pic { font-size: clamp(72px, 18vh, 120px); }
 .choice .prompt-digit { font-size: clamp(64px, 16vh, 104px); }

@@ -1,4 +1,4 @@
-export const ROUND_COUNT = 16
+export const ROUND_COUNT = 10
 
 export function shuffle<T>(list: T[]): T[] {
   const copy = [...list]

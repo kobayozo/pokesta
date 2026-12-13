@@ -4,7 +4,7 @@ import { Celebrate } from './Celebrate.tsx'
 import { Mascot } from './Mascot.tsx'
 import { BackHome } from './BackHome.tsx'
 import { recordClear, type GameId, type Rank } from './storage.ts'
-import { playSfx, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
+import { playSfx, playTone, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
 
 export type ChoiceView = {
   id: string
@@ -19,6 +19,8 @@ export type RoundView = {
   choices: ChoiceView[]
   answerId: string
   mascotColor?: string
+  tone?: number
+  choiceClass?: string
 }
 
 type Props = {
@@ -80,6 +82,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
       return
     }
     speak(rounds[index].speak, rounds[index].lang)
+    if (rounds[index].tone) playTone(rounds[index].tone)
   }, [ready, rounds, phase, index, nonce])
 
   useEffect(() => {
@@ -170,7 +173,8 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
           {round.choices.map((choice) => {
             const pop = popId === choice.id
             const shake = shakeId === choice.id
-            const className = ['choice', choiceClass, pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
+            const face = round.choiceClass !== undefined ? round.choiceClass : choiceClass
+            const className = ['choice', face, pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
             return (
               <button
                 key={choice.id}

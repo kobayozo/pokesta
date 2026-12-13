@@ -33,7 +33,7 @@ export function Celebrate({
       </div>
       <Mascot mood="cheer" />
       <p className="yay">{perfect ? 'はなまる！' : 'よくできたね'}</p>
-      {medal ? <p className="medal-line">{medal}メダル！</p> : null}
+      {medal ? <p className="medal-line">{medal}！</p> : null}
       {perfect ? <p className="hint">ぜんもん せいかい</p> : null}
       <div className="done-actions">
         <button type="button" className="text-btn again" onClick={onAgain}>

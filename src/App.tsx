@@ -9,12 +9,12 @@ import { prepareAudio } from './speech.ts'
 import { TitleIcon } from './TitleIcon.tsx'
 import { medalName, RANKS, rankProgress, readClears, type GameId } from './storage.ts'
 
-const TILES: { id: GameId; label: string; mark: string; className: string }[] = [
-  { id: 'color', label: 'いろ', mark: '🎨', className: 'tile iro' },
-  { id: 'number', label: 'かず', mark: '🍎', className: 'tile kazu' },
-  { id: 'hiragana', label: 'もじ', mark: 'あ', className: 'tile kana' },
-  { id: 'english', label: 'えいご', mark: 'ABC', className: 'tile eigo' },
-  { id: 'situation', label: 'どうする', mark: '？', className: 'tile kurashi' },
+const TILES: { id: GameId; label: string; mark: string; className: string; markClass: string; labelClass: string }[] = [
+  { id: 'color', label: 'いろ・おと', mark: '🎨', className: 'tile iro', markClass: 'tile-mark', labelClass: 'tile-label long' },
+  { id: 'number', label: 'かず', mark: '🍎', className: 'tile kazu', markClass: 'tile-mark', labelClass: 'tile-label' },
+  { id: 'hiragana', label: 'もじ', mark: 'あ/ア/小', className: 'tile kana', markClass: 'tile-mark kana-set', labelClass: 'tile-label' },
+  { id: 'english', label: 'えいご', mark: 'ABC', className: 'tile eigo', markClass: 'tile-mark en', labelClass: 'tile-label' },
+  { id: 'situation', label: 'どうする', mark: '？', className: 'tile kurashi', markClass: 'tile-mark', labelClass: 'tile-label' },
 ]
 
 function Home({ onPick }: { onPick: (id: GameId) => void }) {
@@ -49,8 +49,8 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
               onPick(tile.id)
             }}
           >
-            <span className={tile.id === 'english' ? 'tile-mark en' : 'tile-mark'}>{tile.mark}</span>
-            <span className="tile-label">{tile.label}</span>
+            <span className={tile.markClass}>{tile.mark}</span>
+            <span className={tile.labelClass}>{tile.label}</span>
             <span className="hoshi-box">
               <span className="hoshi">{clears[tile.id]}</span>
               {medalName(clears[tile.id]) ? <span className="medal">{medalName(clears[tile.id])}</span> : null}

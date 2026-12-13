@@ -106,7 +106,7 @@ try {
       return { y: Math.round(box.y), h: Math.round(box.height), text: el.querySelector('.tile-label').textContent }
     }),
   )
-  if (tiles.map((tile) => tile.text).join(',') !== 'いろ,かず,もじ,えいご,どうする') throw new Error(JSON.stringify(tiles))
+  if (tiles.map((tile) => tile.text).join(',') !== 'いろ・おと,かず,もじ,えいご,どうする') throw new Error(JSON.stringify(tiles))
   const ys = tiles.map((tile) => tile.y)
   if (Math.max(...ys) - Math.min(...ys) > 8) throw new Error(`tiles not in one row ${JSON.stringify(tiles)}`)
   if (tiles.some((tile) => tile.h < 120)) throw new Error(`tile height ${JSON.stringify(tiles)}`)

@@ -11,10 +11,10 @@ const EMPTY: Record<GameId, number> = {
 }
 
 const MEDALS = [
-  { at: 3, name: 'どう' },
-  { at: 5, name: 'ぎん' },
-  { at: 10, name: 'きん' },
-  { at: 20, name: 'にじ' },
+  { at: 3, name: 'どうメダル' },
+  { at: 5, name: 'ぎんメダル' },
+  { at: 10, name: 'きんメダル' },
+  { at: 20, name: 'にじメダル' },
 ]
 
 export type RankId = 'hiyoko' | 'risu' | 'usagi' | 'lion' | 'ou'
