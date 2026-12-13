@@ -43,36 +43,32 @@ type Word = (typeof WORDS)[number]
 type Letter = (typeof ALPHABET)[number]
 
 type Step =
-  | { kind: 'teach'; word: Word }
-  | { kind: 'picture'; word: Word; choices: Word[] }
-  | { kind: 'spell'; word: Word; choices: Word[] }
-  | { kind: 'letter'; letter: Letter; choices: Letter[]; hear: boolean }
+  | { kind: 'word'; word: Word; choices: Word[]; ask: 'picture' | 'spell' }
+  | { kind: 'letter'; letter: Letter; choices: Letter[] }
 
 function buildSteps(): Step[] {
-  const wordBlocks = shuffle(WORDS)
-    .slice(0, 4)
-    .map((word) => {
-      const choices = withDecoys(WORDS, word, (item) => item.id)
-      const find: Step =
-        Math.random() < 0.5 ? { kind: 'picture', word, choices } : { kind: 'spell', word, choices }
-      return [{ kind: 'teach' as const, word }, find]
-    })
-  const letterBlocks = shuffle(ALPHABET)
-    .slice(0, 4)
-    .map((letter) => [
-      {
-        kind: 'letter' as const,
-        letter,
-        choices: withDecoys(ALPHABET, letter, (item) => item.id),
-        hear: Math.random() < 0.5,
-      },
-    ])
-  return shuffle([...wordBlocks, ...letterBlocks]).flat()
+  const words = shuffle(WORDS)
+    .slice(0, 5)
+    .map((word) => ({
+      kind: 'word' as const,
+      word,
+      choices: withDecoys(WORDS, word, (item) => item.id),
+      ask: Math.random() < 0.5 ? ('picture' as const) : ('spell' as const),
+    }))
+  const letters = shuffle(ALPHABET)
+    .slice(0, 5)
+    .map((letter) => ({
+      kind: 'letter' as const,
+      letter,
+      choices: withDecoys(ALPHABET, letter, (item) => item.id),
+    }))
+  return shuffle([...words, ...letters])
 }
 
 export function EnglishGame({ onHome }: { onHome: () => void }) {
   const [steps, setSteps] = useState(buildSteps)
   const [index, setIndex] = useState(0)
+  const [taught, setTaught] = useState(false)
   const [phase, setPhase] = useState<'ask' | 'done'>('ask')
   const [popId, setPopId] = useState<string | null>(null)
   const [shakeId, setShakeId] = useState<string | null>(null)
@@ -93,7 +89,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
       return
     }
     speak(step.kind === 'letter' ? step.letter.say : step.word.say, 'en-US')
-  }, [phase, index, nonce, step])
+  }, [phase, index, nonce, taught, step])
 
   useEffect(() => {
     return () => {
@@ -111,6 +107,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
         playSfx('fanfare')
         return
       }
+      setTaught(false)
       setIndex(index + 1)
     }, 700)
   }
@@ -123,6 +120,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
     setShakeId(null)
     setSteps(buildSteps())
     setIndex(0)
+    setTaught(false)
     setPhase('ask')
     setNonce((n) => n + 1)
   }
@@ -138,8 +136,13 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
     goNext()
   }
 
+  function look() {
+    if (locked.current || step.kind !== 'word' || taught) return
+    setTaught(true)
+  }
+
   function pick(id: string) {
-    if (phase !== 'ask' || locked.current || step.kind === 'teach') return
+    if (phase !== 'ask' || locked.current || (step.kind === 'word' && !taught)) return
     const answer = step.kind === 'letter' ? step.letter.id : step.word.id
     if (id !== answer) {
       misses.current += 1
@@ -161,9 +164,9 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   }
 
   let board: ReactNode
-  if (step.kind === 'teach') {
+  if (step.kind === 'word' && !taught) {
     board = (
-      <button type="button" className={popId ? 'picture-card pop' : 'picture-card'} onClick={() => succeed(step.word.id)}>
+      <button type="button" className="picture-card" onClick={look}>
         <span className="pop-face">
           <span className="pic">{step.word.emoji}</span>
           <span className="en-word">{step.word.say}</span>
@@ -213,7 +216,11 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
               onClick={() => pick(choice.id)}
             >
               <span className="pop-face">
-                {step.kind === 'spell' ? <span className="spell">{choice.say}</span> : <span className="pic">{choice.emoji}</span>}
+                {step.kind === 'word' && step.ask === 'spell' ? (
+                  <span className="spell">{choice.say}</span>
+                ) : (
+                  <span className="pic">{choice.emoji}</span>
+                )}
               </span>
               {pop ? <StarBits /> : null}
             </button>
@@ -226,19 +233,17 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   return (
     <div className="stage">
       <BackHome onHome={onHome} />
-      <div className={step.kind === 'teach' ? 'play teach' : 'play'} data-round={index} data-total={steps.length} data-game="えいご">
+      <div className={step.kind === 'word' && !taught ? 'play teach' : 'play'} data-round={index} data-total={steps.length} data-game="えいご">
         <section className="prompt">
           <Mascot mood={popId ? 'happy' : shakeId ? 'wiggle' : 'idle'} />
           {step.kind === 'letter' ? (
-            step.hear ? (
-              <p className="hint">アルファベットを きいて</p>
-            ) : (
-              <>
-                <p className="hint">この もじ</p>
-                <p className="en-word">{step.letter.say}</p>
-              </>
-            )
-          ) : step.kind === 'spell' ? (
+            <p className="hint">アルファベットを きいて</p>
+          ) : !taught ? (
+            <>
+              <p className="en-word">{step.word.say}</p>
+              <p className="hint">みて おして</p>
+            </>
+          ) : step.ask === 'spell' ? (
             <>
               <p className="pic">{step.word.emoji}</p>
               <p className="ja-gloss">{step.word.ja}</p>
@@ -247,7 +252,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
           ) : (
             <>
               <p className="en-word">{step.word.say}</p>
-              <p className="hint">{step.kind === 'teach' ? 'みて おして' : 'どれかな'}</p>
+              <p className="hint">どれかな</p>
             </>
           )}
           <div className="dots" aria-hidden="true">

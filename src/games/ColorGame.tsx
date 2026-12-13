@@ -1,5 +1,5 @@
 import type { RoundView } from '../Quiz.tsx'
-import { Piano, NOTES } from '../Piano.tsx'
+import { Piano, PianoTap, NOTES } from '../Piano.tsx'
 import { Quiz } from '../Quiz.tsx'
 import { ROUND_COUNT, buildAnswers, shuffle, withDecoys } from '../round.ts'
 
@@ -10,12 +10,12 @@ const COLORS = [
   { id: 'midori', name: 'みどり', hex: '#43a047', things: [{ name: 'はっぱ', emoji: '🍀' }, { name: 'かえる', emoji: '🐸' }, { name: 'きゅうり', emoji: '🥒' }] },
   { id: 'orenji', name: 'おれんじ', hex: '#fb8c00', things: [{ name: 'みかん', emoji: '🍊' }, { name: 'にんじん', emoji: '🥕' }, { name: 'かぼちゃ', emoji: '🎃' }] },
   { id: 'murasaki', name: 'むらさき', hex: '#8e24aa', things: [{ name: 'ぶどう', emoji: '🍇' }, { name: 'なす', emoji: '🍆' }] },
-  { id: 'pink', name: 'ぴんく', hex: '#ec407a', things: [{ name: 'はーと', emoji: '💗' }, { name: 'ぶた', emoji: '🐷' }, { name: 'さくら', emoji: '🌸' }] },
+  { id: 'pink', name: 'ぴんく', hex: '#f6c6dc', things: [{ name: 'はーと', emoji: '💗' }, { name: 'ぶた', emoji: '🐷' }, { name: 'さくら', emoji: '🌸' }] },
   { id: 'chairo', name: 'ちゃいろ', hex: '#8d6e63', things: [{ name: 'くま', emoji: '🐻' }, { name: 'どんぐり', emoji: '🌰' }, { name: 'ちょこ', emoji: '🍫' }] },
   { id: 'kuro', name: 'くろ', hex: '#212121', things: [{ name: 'たま', emoji: '🎱' }, { name: 'ねこ', emoji: '🐈‍⬛' }, { name: 'かさ', emoji: '☂️' }] },
   { id: 'shiro', name: 'しろ', hex: '#f5f5f5', things: [{ name: 'たまご', emoji: '🥚' }, { name: 'ゆき', emoji: '❄️' }, { name: 'うさぎ', emoji: '🐰' }] },
-  { id: 'hai', name: 'はいいろ', hex: '#9e9e9e', things: [{ name: 'ぞう', emoji: '🐘' }, { name: 'ねずみ', emoji: '🐭' }] },
-  { id: 'mizu', name: 'みずいろ', hex: '#4fc3f7', things: [{ name: 'みず', emoji: '💧' }, { name: 'あめ', emoji: '🌧️' }] },
+  { id: 'hai', name: 'はいいろ', hex: '#9e9e9e', things: [{ name: 'ぞう', emoji: '🐘' }, { name: 'コアラ', emoji: '🐨' }] },
+  { id: 'mizu', name: 'みずいろ', hex: '#c8f4ff', things: [{ name: 'みず', emoji: '💧' }, { name: 'せっけん', emoji: '🧼' }] },
 ]
 
 type Color = (typeof COLORS)[number]
@@ -100,7 +100,7 @@ function noteRounds(): RoundView[] {
       }
     }
     return {
-      speak: note.name,
+      speak: note.say,
       lang: 'ja-JP' as const,
       tone: note.freq,
       prompt: (
@@ -110,11 +110,15 @@ function noteRounds(): RoundView[] {
         </>
       ),
       answerId: note.id,
-      choices: options.map((item) => ({
-        id: item.id,
-        label: item.name,
-        node: <Piano active={item.index} />,
-      })),
+      choices: [],
+      board: (api) => (
+        <PianoTap
+          answer={note.index}
+          lit={api.popId === note.id}
+          shakeIndex={NOTES.findIndex((item) => item.id === api.shakeId)}
+          onPick={(index) => api.answer(NOTES[index].id)}
+        />
+      ),
     }
   })
 }

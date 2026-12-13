@@ -12,6 +12,12 @@ export type ChoiceView = {
   node: ReactNode
 }
 
+export type BoardApi = {
+  answer: (id: string) => void
+  shakeId: string | null
+  popId: string | null
+}
+
 export type RoundView = {
   speak: string
   lang: SpeakLang
@@ -21,6 +27,7 @@ export type RoundView = {
   mascotColor?: string
   tone?: number
   choiceClass?: string
+  board?: (api: BoardApi) => ReactNode
 }
 
 type Props = {
@@ -169,7 +176,12 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
             ))}
           </div>
         </section>
-        <section className="choices">
+        {round.board ? (
+          <section className="choices board" key={round.answerId}>
+            {round.board({ answer, shakeId, popId })}
+          </section>
+        ) : (
+        <section className="choices" key={round.answerId}>
           {round.choices.map((choice) => {
             const pop = popId === choice.id
             const shake = shakeId === choice.id
@@ -190,6 +202,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
             )
           })}
         </section>
+        )}
       </div>
     </div>
   )

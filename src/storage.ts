@@ -1,6 +1,13 @@
-export type GameId = 'color' | 'number' | 'hiragana' | 'english' | 'situation'
+export type GameId = 'color' | 'number' | 'hiragana' | 'english' | 'situation' | 'week' | 'clock'
 
 const KEY = 'pocket-study-clears'
+const HANAMARU_KEY = 'pocket-study-hanamaru'
+const USERS_KEY = 'pocket-study-users'
+const ACTIVE_KEY = 'pocket-study-user'
+
+export type StudyUser = { id: string; name: string; face: number }
+
+const NAME_LIMIT = 6
 
 const EMPTY: Record<GameId, number> = {
   color: 0,
@@ -8,6 +15,8 @@ const EMPTY: Record<GameId, number> = {
   hiragana: 0,
   english: 0,
   situation: 0,
+  week: 0,
+  clock: 0,
 }
 
 const MEDALS = [
@@ -64,29 +73,188 @@ export function rankProgress(total: number): { id: RankId; name: string; next: s
 export function recordClear(id: GameId, perfect: boolean): { perfect: boolean; clears: number; title: Rank | null } {
   const before = totalClears(readClears())
   addClear(id)
+  if (perfect) rememberHanamaru(id)
   const clears = readClears()
   return { perfect, clears: clears[id], title: crossedRank(before, totalClears(clears)) }
 }
 
+export function readHanamaru(): Partial<Record<GameId, string>> {
+  return readAllHanamaru()[activeUser().id] ?? {}
+}
+
+export function hanamaruLabel(iso: string): string {
+  const [, month, day] = iso.split('-')
+  return `${Number(month)}/${Number(day)}`
+}
+
+function rememberHanamaru(id: GameId): void {
+  const all = readAllHanamaru()
+  const userId = activeUser().id
+  const marks = all[userId] ?? {}
+  if (marks[id]) return
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  marks[id] = `${now.getFullYear()}-${month}-${day}`
+  all[userId] = marks
+  localStorage.setItem(HANAMARU_KEY, JSON.stringify(all))
+}
+
 export function readClears(): Record<GameId, number> {
-  try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return { ...EMPTY }
-    const parsed = JSON.parse(raw) as Partial<Record<GameId, number>>
-    return {
-      color: parsed.color ?? 0,
-      number: parsed.number ?? 0,
-      hiragana: parsed.hiragana ?? 0,
-      english: parsed.english ?? 0,
-      situation: parsed.situation ?? 0,
-    }
-  } catch {
-    return { ...EMPTY }
-  }
+  return readAllClears()[activeUser().id] ?? { ...EMPTY }
 }
 
 export function addClear(id: GameId): void {
-  const next = readClears()
+  const all = readAllClears()
+  const userId = activeUser().id
+  const next = all[userId] ?? { ...EMPTY }
   next[id] += 1
-  localStorage.setItem(KEY, JSON.stringify(next))
+  all[userId] = next
+  localStorage.setItem(KEY, JSON.stringify(all))
+}
+
+function normalize(parsed: Partial<Record<GameId, number>> | undefined): Record<GameId, number> {
+  return {
+    color: parsed?.color ?? 0,
+    number: parsed?.number ?? 0,
+    hiragana: parsed?.hiragana ?? 0,
+    english: parsed?.english ?? 0,
+    situation: parsed?.situation ?? 0,
+    week: parsed?.week ?? 0,
+    clock: parsed?.clock ?? 0,
+  }
+}
+
+function isFlatClears(value: unknown): value is Partial<Record<GameId, number>> {
+  return !!value && typeof value === 'object' && typeof (value as { color?: unknown }).color === 'number'
+}
+
+function isFlatHanamaru(value: unknown): value is Partial<Record<GameId, string>> {
+  if (!value || typeof value !== 'object') return false
+  const first = Object.values(value as object)[0]
+  return first === undefined || typeof first === 'string'
+}
+
+let ready = false
+
+function loadUsers(): StudyUser[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(USERS_KEY) || '[]') as StudyUser[]
+    if (!Array.isArray(raw)) return []
+    return raw.filter((user) => user && typeof user.id === 'string' && typeof user.name === 'string' && typeof user.face === 'number')
+  } catch {
+    return []
+  }
+}
+
+function ensureUsers(): void {
+  if (ready) return
+  const existing = loadUsers()
+  if (existing.length > 0) {
+    const active = localStorage.getItem(ACTIVE_KEY)
+    if (!active || !existing.some((user) => user.id === active)) localStorage.setItem(ACTIVE_KEY, existing[0].id)
+    ready = true
+    return
+  }
+  const user: StudyUser = { id: 'u1', name: 'わたし', face: 0 }
+  let clears = { ...EMPTY }
+  let marks: Partial<Record<GameId, string>> = {}
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null') as unknown
+    if (isFlatClears(raw)) clears = normalize(raw)
+  } catch {
+    /* keep the empty record */
+  }
+  try {
+    const raw = JSON.parse(localStorage.getItem(HANAMARU_KEY) || 'null') as unknown
+    if (isFlatHanamaru(raw)) marks = raw
+  } catch {
+    /* keep the empty record */
+  }
+  localStorage.setItem(USERS_KEY, JSON.stringify([user]))
+  localStorage.setItem(ACTIVE_KEY, user.id)
+  localStorage.setItem(KEY, JSON.stringify({ [user.id]: clears }))
+  localStorage.setItem(HANAMARU_KEY, JSON.stringify({ [user.id]: marks }))
+  ready = true
+}
+
+function cleanName(name: string): string {
+  const trimmed = [...name].slice(0, NAME_LIMIT).join('').trim()
+  return trimmed || 'なまえ'
+}
+
+function readAllClears(): Record<string, Record<GameId, number>> {
+  ensureUsers()
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || '{}') as Record<string, Partial<Record<GameId, number>>>
+    const all: Record<string, Record<GameId, number>> = {}
+    for (const [id, value] of Object.entries(raw)) all[id] = normalize(value)
+    return all
+  } catch {
+    return {}
+  }
+}
+
+function readAllHanamaru(): Record<string, Partial<Record<GameId, string>>> {
+  ensureUsers()
+  try {
+    const raw = JSON.parse(localStorage.getItem(HANAMARU_KEY) || '{}') as Record<string, Partial<Record<GameId, string>>>
+    return raw && typeof raw === 'object' ? raw : {}
+  } catch {
+    return {}
+  }
+}
+
+export function userTotal(id: string): number {
+  return totalClears(readAllClears()[id] ?? { ...EMPTY })
+}
+
+export function readUsers(): StudyUser[] {
+  ensureUsers()
+  return loadUsers()
+}
+
+export function activeUser(): StudyUser {
+  ensureUsers()
+  const users = loadUsers()
+  const id = localStorage.getItem(ACTIVE_KEY)
+  return users.find((user) => user.id === id) ?? users[0]
+}
+
+export function selectUser(id: string): void {
+  const users = readUsers()
+  if (users.some((user) => user.id === id)) localStorage.setItem(ACTIVE_KEY, id)
+}
+
+export function addUser(name: string, face: number): StudyUser {
+  const users = readUsers()
+  const user: StudyUser = { id: `u${Date.now().toString(36)}`, name: cleanName(name), face }
+  localStorage.setItem(USERS_KEY, JSON.stringify([...users, user]))
+  const clears = readAllClears()
+  clears[user.id] = { ...EMPTY }
+  localStorage.setItem(KEY, JSON.stringify(clears))
+  const marks = readAllHanamaru()
+  marks[user.id] = {}
+  localStorage.setItem(HANAMARU_KEY, JSON.stringify(marks))
+  localStorage.setItem(ACTIVE_KEY, user.id)
+  return user
+}
+
+export function renameUser(id: string, name: string, face: number): void {
+  const users = readUsers().map((user) => (user.id === id ? { ...user, name: cleanName(name), face } : user))
+  localStorage.setItem(USERS_KEY, JSON.stringify(users))
+}
+
+export function removeUser(id: string): void {
+  const users = readUsers()
+  if (users.length < 2) return
+  const next = users.filter((user) => user.id !== id)
+  localStorage.setItem(USERS_KEY, JSON.stringify(next))
+  const clears = readAllClears()
+  delete clears[id]
+  localStorage.setItem(KEY, JSON.stringify(clears))
+  const marks = readAllHanamaru()
+  delete marks[id]
+  localStorage.setItem(HANAMARU_KEY, JSON.stringify(marks))
+  if (localStorage.getItem(ACTIVE_KEY) === id) localStorage.setItem(ACTIVE_KEY, next[0].id)
 }
