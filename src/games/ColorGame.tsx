@@ -16,7 +16,7 @@ const COLORS = [
   { id: 'kuro', name: 'くろ', hex: '#212121', things: [{ name: 'たま', emoji: '🎱' }, { name: 'ねこ', emoji: '🐈‍⬛' }, { name: 'かさ', emoji: '☂️' }] },
   { id: 'shiro', name: 'しろ', hex: '#f5f5f5', things: [{ name: 'たまご', emoji: '🥚' }, { name: 'ゆき', emoji: '❄️' }, { name: 'うさぎ', emoji: '🐰' }] },
   { id: 'hai', name: 'はいいろ', hex: '#9e9e9e', things: [{ name: 'ぞう', emoji: '🐘' }, { name: 'コアラ', emoji: '🐨' }] },
-  { id: 'mizu', name: 'みずいろ', hex: '#c8f4ff', things: [{ name: 'みず', emoji: '💧' }, { name: 'せっけん', emoji: '🧼' }] },
+  { id: 'mizu', name: 'みずいろ', hex: '#c8f4ff', things: [{ name: 'みず', emoji: '💧' }, { name: 'こおり', emoji: '🧊' }] },
 ]
 
 type Color = (typeof COLORS)[number]

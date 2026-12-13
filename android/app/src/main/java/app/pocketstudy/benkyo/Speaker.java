@@ -4,8 +4,10 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.webkit.JavascriptInterface;
 import java.util.Locale;
+import java.util.Set;
 
 public class Speaker {
     private final TextToSpeech tts;
@@ -58,9 +60,27 @@ public class Speaker {
 
     private void speakNow(String text, String lang) {
         Locale locale = lang != null && lang.toLowerCase(Locale.US).startsWith("en") ? Locale.US : Locale.JAPAN;
-        tts.setLanguage(locale);
+        preferOffline(locale);
         tts.setPitch(1.2f);
         tts.setSpeechRate(0.82f);
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pokesta");
+    }
+
+    private void preferOffline(Locale locale) {
+        tts.setLanguage(locale);
+        try {
+            Set<Voice> voices = tts.getVoices();
+            if (voices == null) return;
+            Voice best = null;
+            for (Voice voice : voices) {
+                if (voice.isNetworkConnectionRequired()) continue;
+                Locale voiceLocale = voice.getLocale();
+                if (voiceLocale == null || !locale.getLanguage().equals(voiceLocale.getLanguage())) continue;
+                if (best == null || voice.getQuality() > best.getQuality()) best = voice;
+            }
+            if (best != null) tts.setVoice(best);
+        } catch (RuntimeException ignored) {
+            tts.setLanguage(locale);
+        }
     }
 }

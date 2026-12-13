@@ -82,7 +82,9 @@ export function whenVoices(): Promise<void> {
 
 function pickVoice(lang: SpeakLang): SpeechSynthesisVoice | undefined {
   const voices = matchingVoices(lang)
-  return voices.find((voice) => /google/i.test(voice.name)) ?? voices[0]
+  const offline = voices.filter((voice) => voice.localService)
+  const pool = offline.length > 0 ? offline : voices
+  return pool.find((voice) => /google/i.test(voice.name)) ?? pool[0]
 }
 
 const liveTones: OscillatorNode[] = []

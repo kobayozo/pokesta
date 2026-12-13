@@ -78,24 +78,42 @@ export function recordClear(id: GameId, perfect: boolean): { perfect: boolean; c
   return { perfect, clears: clears[id], title: crossedRank(before, totalClears(clears)) }
 }
 
-export function readHanamaru(): Partial<Record<GameId, string>> {
+export type Hanamaru = { date: string; count: number }
+
+export function readHanamaru(): Partial<Record<GameId, Hanamaru>> {
   return readAllHanamaru()[activeUser().id] ?? {}
 }
 
 export function hanamaruLabel(iso: string): string {
   const [, month, day] = iso.split('-')
-  return `${Number(month)}/${Number(day)}`
+  return `${Number(month)}がつ${Number(day)}にち`
+}
+
+function todayStamp(): string {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function asHanamaru(value: unknown): Hanamaru | null {
+  if (typeof value === 'string') {
+    const [year, month, day] = value.split('-')
+    if (year && month && day) return { date: value, count: 1 }
+    return null
+  }
+  if (!value || typeof value !== 'object') return null
+  const mark = value as { date?: unknown; count?: unknown }
+  if (typeof mark.date !== 'string' || typeof mark.count !== 'number' || mark.count < 1) return null
+  return { date: mark.date, count: Math.floor(mark.count) }
 }
 
 function rememberHanamaru(id: GameId): void {
   const all = readAllHanamaru()
   const userId = activeUser().id
   const marks = all[userId] ?? {}
-  if (marks[id]) return
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  marks[id] = `${now.getFullYear()}-${month}-${day}`
+  const prev = marks[id]
+  marks[id] = { date: todayStamp(), count: (prev?.count ?? 0) + 1 }
   all[userId] = marks
   localStorage.setItem(HANAMARU_KEY, JSON.stringify(all))
 }
@@ -195,11 +213,22 @@ function readAllClears(): Record<string, Record<GameId, number>> {
   }
 }
 
-function readAllHanamaru(): Record<string, Partial<Record<GameId, string>>> {
+function readAllHanamaru(): Record<string, Partial<Record<GameId, Hanamaru>>> {
   ensureUsers()
   try {
-    const raw = JSON.parse(localStorage.getItem(HANAMARU_KEY) || '{}') as Record<string, Partial<Record<GameId, string>>>
-    return raw && typeof raw === 'object' ? raw : {}
+    const raw = JSON.parse(localStorage.getItem(HANAMARU_KEY) || '{}') as Record<string, unknown>
+    if (!raw || typeof raw !== 'object') return {}
+    const all: Record<string, Partial<Record<GameId, Hanamaru>>> = {}
+    for (const [userId, marks] of Object.entries(raw)) {
+      if (!marks || typeof marks !== 'object') continue
+      const next: Partial<Record<GameId, Hanamaru>> = {}
+      for (const [gameId, value] of Object.entries(marks)) {
+        const mark = asHanamaru(value)
+        if (mark) next[gameId as GameId] = mark
+      }
+      all[userId] = next
+    }
+    return all
   } catch {
     return {}
   }

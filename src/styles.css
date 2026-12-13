@@ -56,6 +56,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 12px;
+  transform: translateX(-46px);
 }
 
 .brand h1 {
@@ -73,7 +74,8 @@ button {
 }
 
 .brand .mascot { height: min(22vh, 112px); width: auto; }
-.rank { margin: 2px 0 0; font-size: clamp(15px, 3.2vh, 22px); }
+.rank { margin: 2px 0 0; font-size: clamp(14px, 3vh, 20px); line-height: 1.25; }
+.rank-star { color: #ffc107; -webkit-text-stroke: 0.6px #2a2118; }
 
 .tiles {
   flex: 1;
@@ -103,21 +105,27 @@ button {
 .tile-col:nth-child(5) .tile { animation-delay: 0.16s; }
 .tile-col:nth-child(6) .tile { animation-delay: 0.2s; }
 .tile-col:nth-child(7) .tile { animation-delay: 0.24s; }
-.home.has-hanamaru .tiles { padding-top: 28px; }
-.hanamaru-slot {
-  position: absolute;
-  top: -28px;
-  left: 0;
-  right: 0;
-  height: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  pointer-events: none;
+.tile.has-hanamaru {
+  justify-content: flex-start;
+  padding-top: 4px;
 }
-.hanamaru { width: 26px; height: 26px; flex: none; }
-.hanamaru-date { color: #e23b4a; font-size: clamp(12px, 2.6vh, 16px); line-height: 1; }
+.hanamaru-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.hanamaru-main { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.hanamaru { width: 42px; height: 42px; flex: none; }
+.hanamaru-count { color: #e03131; font-size: 13px; line-height: 1; }
+.hanamaru-date {
+  color: #e03131;
+  font-size: 11px;
+  line-height: 1.05;
+  text-align: center;
+  white-space: nowrap;
+}
 .tile:active { transform: scale(0.96); }
 
 .tile-mark { font-size: clamp(22px, 5.2vh, 36px); line-height: 1; }
@@ -161,7 +169,7 @@ button {
 .tile.kana { background: #d3f9d8; }
 .tile.eigo { background: #f3d0ff; }
 .tile.week { background: #ffe8cc; }
-.tile.clock { background: #d3f9f6; }
+.tile.tokei { background: #d3f9f6; }
 .tile.kurashi { background: #ffe0b2; }
 .medal {
   font-size: clamp(12px, 2.5vh, 16px);
@@ -172,6 +180,54 @@ button {
   border-radius: 999px;
   padding: 0 8px;
 }
+.medal.niji {
+  position: relative;
+  color: #2a2118;
+  border-color: #5b3cc4;
+  background-image: linear-gradient(110deg, #ff8787, #ffd43b, #8ce99a, #74c0fc, #e599f7, #ff8787);
+  background-size: 240% 100%;
+  animation: niji-slide 2.4s linear infinite;
+}
+.medal.niji::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 30%, #fff 0 1.6px, transparent 2.2px),
+    radial-gradient(circle at 62% 20%, #fff 0 1.3px, transparent 2px),
+    radial-gradient(circle at 84% 70%, #fff 0 1.4px, transparent 2.1px);
+  animation: niji-spark 1.05s ease-in-out infinite;
+}
+.hoshi-pile.niji .star { animation: niji-twinkle 1.25s ease-in-out infinite; }
+.hoshi-pile.niji .star:nth-child(5n + 1) { color: #ff6b6b; }
+.hoshi-pile.niji .star:nth-child(5n + 2) { color: #ffd43b; animation-delay: 0.12s; }
+.hoshi-pile.niji .star:nth-child(5n + 3) { color: #69db7c; animation-delay: 0.24s; }
+.hoshi-pile.niji .star:nth-child(5n + 4) { color: #4dabf7; animation-delay: 0.36s; }
+.hoshi-pile.niji .star:nth-child(5n) { color: #da77f2; animation-delay: 0.48s; }
+@keyframes niji-slide { to { background-position: 240% 0; } }
+@keyframes niji-spark {
+  0%, 100% { opacity: 0.25; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@keyframes niji-twinkle {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.28) rotate(-8deg); }
+}
+.done.niji .medal-line {
+  background-image: linear-gradient(90deg, #ff6b6b, #ffd43b, #69db7c, #4dabf7, #da77f2, #ff6b6b);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: niji-slide 2.2s linear infinite;
+}
+.done.niji .sky i:nth-child(5n + 1) { background: #ff6b6b; }
+.done.niji .sky i:nth-child(5n + 2) { background: #ffd43b; }
+.done.niji .sky i:nth-child(5n + 3) { background: #69db7c; }
+.done.niji .sky i:nth-child(5n + 4) { background: #4dabf7; }
+.done.niji .sky i:nth-child(5n) { background: #da77f2; }
 .situation {
   margin: 0;
   font-size: clamp(26px, 5.6vh, 38px);

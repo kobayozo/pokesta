@@ -17,8 +17,9 @@ export function Celebrate({
   title?: Rank | null
 }) {
   const medal = freshMedal(clears)
+  const niji = medal === 'にじメダル'
   return (
-    <div className="done">
+    <div className={niji ? 'done niji' : 'done'}>
       {title ? <TitleFanfare rank={title} /> : null}
       <div className="sky" aria-hidden="true">
         {Array.from({ length: 16 }, (_, i) => (
@@ -33,7 +34,7 @@ export function Celebrate({
       </div>
       <Mascot mood="cheer" />
       <p className="yay">{perfect ? 'はなまる！' : 'よくできたね'}</p>
-      {medal ? <p className="medal-line">{medal}！</p> : null}
+      {medal ? <p className={niji ? 'medal-line niji' : 'medal-line'}>{medal}！</p> : null}
       {perfect ? <p className="hint">ぜんもん せいかい</p> : null}
       <div className="done-actions">
         <button type="button" className="text-btn again" onClick={onAgain}>
