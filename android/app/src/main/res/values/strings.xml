@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ポケスタ</string>
+    <string name="title_activity_main">ポケスタ</string>
+    <string name="package_name">app.pocketstudy.benkyo</string>
+    <string name="custom_url_scheme">app.pocketstudy.benkyo</string>
+</resources>

@@ -1,0 +1,198 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Celebrate } from '../Celebrate.tsx'
+import { Mascot } from '../Mascot.tsx'
+import { shuffle, withDecoys } from '../round.ts'
+import { addClear } from '../storage.ts'
+import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
+
+const WORDS = [
+  { id: 'apple', say: 'apple', ja: 'りんご', emoji: '🍎' },
+  { id: 'dog', say: 'dog', ja: 'いぬ', emoji: '🐕' },
+  { id: 'cat', say: 'cat', ja: 'ねこ', emoji: '🐈' },
+  { id: 'ball', say: 'ball', ja: 'ぼーる', emoji: '⚽' },
+  { id: 'book', say: 'book', ja: 'ほん', emoji: '📖' },
+  { id: 'sun', say: 'sun', ja: 'たいよう', emoji: '☀️' },
+  { id: 'fish', say: 'fish', ja: 'さかな', emoji: '🐟' },
+  { id: 'bird', say: 'bird', ja: 'とり', emoji: '🐦' },
+  { id: 'car', say: 'car', ja: 'くるま', emoji: '🚗' },
+  { id: 'star', say: 'star', ja: 'ほし', emoji: '⭐' },
+  { id: 'flower', say: 'flower', ja: 'はな', emoji: '🌸' },
+  { id: 'milk', say: 'milk', ja: 'みるく', emoji: '🥛' },
+]
+
+type Word = (typeof WORDS)[number]
+
+type Step =
+  | { kind: 'teach'; word: Word }
+  | { kind: 'picture'; word: Word; choices: Word[] }
+  | { kind: 'spell'; word: Word; choices: Word[] }
+
+function buildSteps(): Step[] {
+  return shuffle(WORDS)
+    .slice(0, 6)
+    .flatMap((word) => {
+      const choices = withDecoys(WORDS, word, (item) => item.id)
+      const find: Step =
+        Math.random() < 0.5 ? { kind: 'picture', word, choices } : { kind: 'spell', word, choices }
+      return [{ kind: 'teach' as const, word }, find]
+    })
+}
+
+export function EnglishGame({ onHome }: { onHome: () => void }) {
+  const [steps, setSteps] = useState(buildSteps)
+  const [index, setIndex] = useState(0)
+  const [phase, setPhase] = useState<'ask' | 'done'>('ask')
+  const [popId, setPopId] = useState<string | null>(null)
+  const [shakeId, setShakeId] = useState<string | null>(null)
+  const [nonce, setNonce] = useState(0)
+  const locked = useRef(false)
+  const timer = useRef<number | null>(null)
+  const step = steps[index]
+
+  useEffect(() => {
+    if (phase !== 'ask') {
+      stopSpeech()
+      return
+    }
+    speak(step.word.say, 'en-US')
+  }, [phase, index, nonce, step])
+
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current)
+    }
+  }, [])
+
+  function goNext() {
+    timer.current = window.setTimeout(() => {
+      setPopId(null)
+      locked.current = false
+      if (index + 1 >= steps.length) {
+        addClear('english')
+        setPhase('done')
+        playSfx('fanfare')
+        return
+      }
+      setIndex(index + 1)
+    }, 700)
+  }
+
+  function again() {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    locked.current = false
+    setPopId(null)
+    setShakeId(null)
+    setSteps(buildSteps())
+    setIndex(0)
+    setPhase('ask')
+    setNonce((n) => n + 1)
+  }
+
+  function succeed(id: string) {
+    if (locked.current) return
+    locked.current = true
+    stopSpeech()
+    playSfx('correct')
+    vibrateOk()
+    setPopId(id)
+    setShakeId(null)
+    goNext()
+  }
+
+  function pick(id: string) {
+    if (phase !== 'ask' || locked.current || step.kind === 'teach') return
+    if (id !== step.word.id) {
+      playSfx('wrong')
+      setShakeId(null)
+      requestAnimationFrame(() => setShakeId(id))
+      setNonce((n) => n + 1)
+      return
+    }
+    succeed(id)
+  }
+
+  if (phase === 'done') {
+    return (
+      <div className="stage">
+        <Celebrate onAgain={again} onHome={onHome} />
+      </div>
+    )
+  }
+
+  let board: ReactNode
+  if (step.kind === 'teach') {
+    board = (
+      <button type="button" className={popId ? 'picture-card pop' : 'picture-card'} onClick={() => succeed(step.word.id)}>
+        <span className="pop-face">
+          <span className="pic">{step.word.emoji}</span>
+          <span className="en-word">{step.word.say}</span>
+          <span className="ja-gloss">{step.word.ja}</span>
+        </span>
+      </button>
+    )
+  } else {
+    board = (
+      <section className="choices">
+        {step.choices.map((choice) => {
+          const pop = popId === choice.id
+          const shake = shakeId === choice.id
+          const className = ['choice', 'pic-choice', pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              className={className}
+              data-correct={choice.id === step.word.id ? 'true' : 'false'}
+              aria-label={choice.say}
+              onClick={() => pick(choice.id)}
+            >
+              <span className="pop-face">
+                {step.kind === 'spell' ? <span className="spell">{choice.say}</span> : <span className="pic">{choice.emoji}</span>}
+              </span>
+              {pop ? <StarBits /> : null}
+            </button>
+          )
+        })}
+      </section>
+    )
+  }
+
+  return (
+    <div className="stage">
+      <div className={step.kind === 'teach' ? 'play teach' : 'play'} data-round={index} data-total={steps.length} data-game="えいご">
+        <section className="prompt">
+          <Mascot mood={popId ? 'happy' : shakeId ? 'wiggle' : 'idle'} />
+          {step.kind === 'spell' ? (
+            <>
+              <p className="pic">{step.word.emoji}</p>
+              <p className="ja-gloss">{step.word.ja}</p>
+              <p className="hint">えいごは どれかな</p>
+            </>
+          ) : (
+            <>
+              <p className="en-word">{step.word.say}</p>
+              <p className="hint">{step.kind === 'teach' ? 'みて おして' : 'どれかな'}</p>
+            </>
+          )}
+          <div className="dots" aria-hidden="true">
+            {Array.from({ length: steps.length }, (_, i) => (
+              <span key={i} className={i < index ? 'dot on' : i === index ? 'dot now' : 'dot'} />
+            ))}
+          </div>
+        </section>
+        {board}
+      </div>
+    </div>
+  )
+}
+
+function StarBits() {
+  return (
+    <span className="stars" aria-hidden="true">
+      {Array.from({ length: 8 }, (_, i) => (
+        <i key={i} style={{ ['--a' as string]: `${i * 45}deg` }} />
+      ))}
+    </span>
+  )
+}

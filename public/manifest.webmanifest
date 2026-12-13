@@ -1,0 +1,17 @@
+{
+  "name": "ポケスタ",
+  "short_name": "ポケスタ",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#fff4d6",
+  "theme_color": "#ffcc4d",
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
