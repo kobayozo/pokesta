@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { BackHome } from '../BackHome.tsx'
 import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
 import { shuffle, withDecoys } from '../round.ts'
-import { addClear, readClears } from '../storage.ts'
+import { recordClear, type Rank } from '../storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const WORDS = [
@@ -34,7 +35,7 @@ type Step =
 
 function buildSteps(): Step[] {
   const wordBlocks = shuffle(WORDS)
-    .slice(0, 4)
+    .slice(0, 5)
     .map((word) => {
       const choices = withDecoys(WORDS, word, (item) => item.id)
       const find: Step =
@@ -42,7 +43,7 @@ function buildSteps(): Step[] {
       return [{ kind: 'teach' as const, word }, find]
     })
   const letterBlocks = shuffle(ALPHABET)
-    .slice(0, 4)
+    .slice(0, 6)
     .map((letter) => [
       {
         kind: 'letter' as const,
@@ -64,7 +65,11 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   const locked = useRef(false)
   const misses = useRef(0)
   const timer = useRef<number | null>(null)
-  const [score, setScore] = useState({ perfect: false, clears: 0 })
+  const [score, setScore] = useState<{ perfect: boolean; clears: number; title: Rank | null }>({
+    perfect: false,
+    clears: 0,
+    title: null,
+  })
   const step = steps[index]
 
   useEffect(() => {
@@ -86,8 +91,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
       setPopId(null)
       locked.current = false
       if (index + 1 >= steps.length) {
-        addClear('english')
-        setScore({ perfect: misses.current === 0, clears: readClears().english })
+        setScore(recordClear('english', misses.current === 0))
         setPhase('done')
         playSfx('fanfare')
         return
@@ -136,7 +140,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} title={score.title} />
       </div>
     )
   }
@@ -206,6 +210,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
 
   return (
     <div className="stage">
+      <BackHome onHome={onHome} />
       <div className={step.kind === 'teach' ? 'play teach' : 'play'} data-round={index} data-total={steps.length} data-game="えいご">
         <section className="prompt">
           <Mascot mood={popId ? 'happy' : shakeId ? 'wiggle' : 'idle'} />

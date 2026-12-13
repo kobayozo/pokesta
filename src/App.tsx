@@ -6,7 +6,8 @@ import { NumberGame } from './games/NumberGame.tsx'
 import { SituationGame } from './games/SituationGame.tsx'
 import { Mascot } from './Mascot.tsx'
 import { prepareAudio } from './speech.ts'
-import { medalName, rankProgress, readClears, type GameId } from './storage.ts'
+import { TitleIcon } from './TitleIcon.tsx'
+import { medalName, RANKS, rankProgress, readClears, type GameId } from './storage.ts'
 
 const TILES: { id: GameId; label: string; mark: string; className: string }[] = [
   { id: 'color', label: 'いろ', mark: '🎨', className: 'tile iro' },
@@ -22,6 +23,13 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
   const rank = rankProgress(total)
   return (
     <div className="home">
+      <div className="titles" aria-label="しょうごう">
+        {RANKS.filter((item) => total >= item.at).map((item) => (
+          <span key={item.id} className={item.id === rank.id ? 'title-pin now' : 'title-pin'}>
+            <TitleIcon id={item.id} />
+          </span>
+        ))}
+      </div>
       <header className="brand">
         <Mascot mood="cheer" />
         <div>

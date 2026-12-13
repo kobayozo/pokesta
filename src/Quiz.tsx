@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Celebrate } from './Celebrate.tsx'
 import { Mascot } from './Mascot.tsx'
-import { addClear, readClears, type GameId } from './storage.ts'
+import { BackHome } from './BackHome.tsx'
+import { recordClear, type GameId, type Rank } from './storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
 
 export type ChoiceView = {
@@ -52,7 +53,11 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   const locked = useRef(false)
   const misses = useRef(0)
   const timer = useRef<number | null>(null)
-  const [score, setScore] = useState({ perfect: false, clears: 0 })
+  const [score, setScore] = useState<{ perfect: boolean; clears: number; title: Rank | null }>({
+    perfect: false,
+    clears: 0,
+    title: null,
+  })
 
   useEffect(() => {
     let cancel = false
@@ -116,8 +121,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
       setPopId(null)
       locked.current = false
       if (index + 1 >= rounds.length) {
-        addClear(gameId)
-        setScore({ perfect: misses.current === 0, clears: readClears()[gameId] })
+        setScore(recordClear(gameId, misses.current === 0))
         setPhase('done')
         playSfx('fanfare')
         return
@@ -137,7 +141,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} title={score.title} />
       </div>
     )
   }
@@ -148,6 +152,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
 
   return (
     <div className="stage">
+      <BackHome onHome={onHome} />
       <div className="play" data-round={index} data-total={rounds.length} data-game={title}>
         <section
           className="prompt"

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { BackHome } from '../BackHome.tsx'
 import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
-import { ROUND_COUNT, buildAnswers, withDecoys } from '../round.ts'
-import { addClear, readClears } from '../storage.ts'
+import { ROUND_COUNT, buildAnswers, shuffle, withDecoys } from '../round.ts'
+import { recordClear, type Rank } from '../storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const NUMBERS = [
@@ -27,10 +28,41 @@ type Round =
   | { kind: 'group'; item: Num; options: Num[] }
   | { kind: 'digit'; item: Num; options: Num[] }
   | { kind: 'read'; item: Num; options: Num[] }
+  | { kind: 'add'; a: number; b: number; answer: number; options: number[] }
+  | { kind: 'sub'; a: number; b: number; answer: number; options: number[] }
+
+const SPOKEN = ['ぜろ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう']
+
+function mathRound(kind: 'add' | 'sub', a: number, b: number): Round {
+  const answer = kind === 'add' ? a + b : a - b
+  const options = shuffle([answer, ...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n !== answer)).slice(0, 2)])
+  if (kind === 'add') return { kind: 'add', a, b, answer, options }
+  return { kind: 'sub', a, b, answer, options }
+}
+
+function allMath(kind: 'add' | 'sub'): Round[] {
+  const rounds: Round[] = []
+  if (kind === 'add') {
+    for (let a = 1; a <= 5; a++) {
+      for (let b = 1; b <= 5; b++) if (a + b <= 10) rounds.push(mathRound('add', a, b))
+    }
+  } else {
+    for (let a = 2; a <= 10; a++) {
+      for (let b = 1; b < a; b++) rounds.push(mathRound('sub', a, b))
+    }
+  }
+  return rounds
+}
+
+function spoken(round: Round): string {
+  if (round.kind === 'add') return `${SPOKEN[round.a]} たす ${SPOKEN[round.b]}`
+  if (round.kind === 'sub') return `${SPOKEN[round.a]} ひく ${SPOKEN[round.b]}`
+  return round.item.name
+}
 
 function createRounds(): Round[] {
   const small = NUMBERS.filter((item) => item.count <= 6)
-  return buildAnswers(NUMBERS, ROUND_COUNT, (item) => item.id).map((item) => {
+  const plain = buildAnswers(NUMBERS, ROUND_COUNT - 8, (item) => item.id).map((item): Round => {
     const roll = Math.random()
     if (item.count <= 5) {
       if (roll < 0.34) return { kind: 'count', item }
@@ -40,6 +72,7 @@ function createRounds(): Round[] {
     const options = withDecoys(NUMBERS, item, (entry) => entry.id)
     return roll < 0.5 ? { kind: 'digit', item, options } : { kind: 'read', item, options }
   })
+  return shuffle([...shuffle(allMath('add')).slice(0, 4), ...shuffle(allMath('sub')).slice(0, 4), ...plain])
 }
 
 function Apples({ count, className }: { count: number; className: string }) {
@@ -63,7 +96,11 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   const locked = useRef(false)
   const misses = useRef(0)
   const tapsRef = useRef(0)
-  const [score, setScore] = useState({ perfect: false, clears: 0 })
+  const [score, setScore] = useState<{ perfect: boolean; clears: number; title: Rank | null }>({
+    perfect: false,
+    clears: 0,
+    title: null,
+  })
   const timer = useRef<number | null>(null)
   const round = rounds[index]
 
@@ -72,7 +109,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
       stopSpeech()
       return
     }
-    speak(round.item.name, 'ja-JP')
+    speak(spoken(round), 'ja-JP')
   }, [phase, index, nonce, round])
 
   useEffect(() => {
@@ -102,8 +139,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
       setPopId(null)
       locked.current = false
       if (index + 1 >= rounds.length) {
-        addClear('number')
-        setScore({ perfect: misses.current === 0, clears: readClears().number })
+        setScore(recordClear('number', misses.current === 0))
         setPhase('done')
         playSfx('fanfare')
         return
@@ -129,7 +165,8 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
 
   function pick(id: string) {
     if (locked.current || phase !== 'ask' || round.kind === 'count') return
-    if (id !== round.item.id) {
+    const correct = round.kind === 'add' || round.kind === 'sub' ? String(round.answer) : round.item.id
+    if (id !== correct) {
       misses.current += 1
       playSfx('wrong')
       setShakeId(null)
@@ -149,7 +186,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} title={score.title} />
       </div>
     )
   }
@@ -163,6 +200,32 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
           <span className="tap-hint">おして</span>
         </span>
       </button>
+    )
+  } else if (round.kind === 'add' || round.kind === 'sub') {
+    board = (
+      <section className="choices">
+        {round.options.map((option) => {
+          const id = String(option)
+          const pop = popId === id
+          const shake = shakeId === id
+          const className = ['choice', pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
+          return (
+            <button
+              key={id}
+              type="button"
+              className={className}
+              data-correct={option === round.answer ? 'true' : 'false'}
+              aria-label={SPOKEN[option]}
+              onClick={() => pick(id)}
+            >
+              <span className="pop-face">
+                <span className="prompt-digit">{option}</span>
+              </span>
+              {pop ? <StarBits /> : null}
+            </button>
+          )
+        })}
+      </section>
     )
   } else {
     board = (
@@ -199,6 +262,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
 
   return (
     <div className="stage">
+      <BackHome onHome={onHome} />
       <div
         className="play"
         data-round={index}
@@ -208,7 +272,14 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
       >
         <section className="prompt">
           <Mascot mood={popId ? 'happy' : shakeId ? 'wiggle' : taps > 0 ? 'happy' : 'idle'} />
-          {round.kind === 'group' || round.kind === 'read' ? (
+          {round.kind === 'add' || round.kind === 'sub' ? (
+            <>
+              <p className="hint">{round.kind === 'add' ? 'たしざん' : 'ひきざん'}</p>
+              <p className="math-line">
+                {round.a} {round.kind === 'add' ? 'たす' : 'ひく'} {round.b}
+              </p>
+            </>
+          ) : round.kind === 'group' || round.kind === 'read' ? (
             <>
               <p className="hint">この かずは</p>
               <p className="prompt-digit">{round.item.digit}</p>

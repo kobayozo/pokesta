@@ -17,6 +17,10 @@ const SCENES = [
   { id: 'borrow', say: 'おもちゃを かりた', choices: ['あとで かえす', 'かくす', 'こわす'] },
   { id: 'nose', say: 'はなみず が でた', choices: ['ティッシュで ふく', 'そでで ふく', 'ふりまわす'] },
   { id: 'sleepy', say: 'ねむくて たまらない', choices: ['はやく ねる', 'よふかしする', 'おおきな こえ'] },
+  { id: 'share', say: 'おかしが ひとつ', choices: ['わけて たべる', 'ひとりで かくす', 'すてる'] },
+  { id: 'thanks', say: 'なにか もらった', choices: ['ありがとう', 'だまって とる', 'なげる'] },
+  { id: 'signal', say: 'あかしんごう だ', choices: ['まつ', 'はしる', 'めを とじる'] },
+  { id: 'knee', say: 'ひざを すりむいた', choices: ['おとなに いう', 'かくす', 'わらう'] },
 ]
 
 function createRounds(): RoundView[] {

@@ -17,12 +17,16 @@ const MEDALS = [
   { at: 20, name: 'にじ' },
 ]
 
-const RANKS = [
-  { at: 0, name: 'ひよこ' },
-  { at: 5, name: 'りす' },
-  { at: 12, name: 'うさぎ' },
-  { at: 25, name: 'らいおん' },
-  { at: 40, name: 'おうさま' },
+export type RankId = 'hiyoko' | 'risu' | 'usagi' | 'lion' | 'ou'
+
+export type Rank = { id: RankId; at: number; name: string }
+
+export const RANKS: Rank[] = [
+  { id: 'hiyoko', at: 0, name: 'ひよこ' },
+  { id: 'risu', at: 5, name: 'りす' },
+  { id: 'usagi', at: 12, name: 'うさぎ' },
+  { id: 'lion', at: 25, name: 'らいおん' },
+  { id: 'ou', at: 40, name: 'おうさま' },
 ]
 
 export function medalName(clears: number): string | null {
@@ -35,16 +39,33 @@ export function freshMedal(clears: number): string | null {
   return MEDALS.find((medal) => medal.at === clears)?.name ?? null
 }
 
-export function rankProgress(total: number): { name: string; next: string | null; left: number } {
+export function totalClears(clears: Record<GameId, number>): number {
+  return Object.values(clears).reduce((sum, count) => sum + count, 0)
+}
+
+export function rankOf(total: number): Rank {
   let current = RANKS[0]
-  let next: (typeof RANKS)[number] | undefined
-  for (let i = 0; i < RANKS.length; i++) {
-    if (total >= RANKS[i].at) {
-      current = RANKS[i]
-      next = RANKS[i + 1]
-    }
-  }
-  return { name: current.name, next: next?.name ?? null, left: next ? next.at - total : 0 }
+  for (const rank of RANKS) if (total >= rank.at) current = rank
+  return current
+}
+
+export function crossedRank(before: number, after: number): Rank | null {
+  const previous = rankOf(before)
+  const next = rankOf(after)
+  return next.at > previous.at ? next : null
+}
+
+export function rankProgress(total: number): { id: RankId; name: string; next: string | null; left: number } {
+  const current = rankOf(total)
+  const next = RANKS.find((rank) => rank.at > current.at) ?? null
+  return { id: current.id, name: current.name, next: next?.name ?? null, left: next ? next.at - total : 0 }
+}
+
+export function recordClear(id: GameId, perfect: boolean): { perfect: boolean; clears: number; title: Rank | null } {
+  const before = totalClears(readClears())
+  addClear(id)
+  const clears = readClears()
+  return { perfect, clears: clears[id], title: crossedRank(before, totalClears(clears)) }
 }
 
 export function readClears(): Record<GameId, number> {

@@ -1,20 +1,25 @@
+import { useEffect, useState } from 'react'
 import { Mascot } from './Mascot.tsx'
-import { freshMedal } from './storage.ts'
+import { TitleIcon } from './TitleIcon.tsx'
+import { freshMedal, type Rank } from './storage.ts'
 
 export function Celebrate({
   onAgain,
   onHome,
   perfect = false,
   clears = 0,
+  title = null,
 }: {
   onAgain: () => void
   onHome: () => void
   perfect?: boolean
   clears?: number
+  title?: Rank | null
 }) {
   const medal = freshMedal(clears)
   return (
     <div className="done">
+      {title ? <TitleFanfare rank={title} /> : null}
       <div className="sky" aria-hidden="true">
         {Array.from({ length: 16 }, (_, i) => (
           <i
@@ -39,5 +44,24 @@ export function Celebrate({
         </button>
       </div>
     </div>
+  )
+}
+
+function TitleFanfare({ rank }: { rank: Rank }) {
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOn(false), 3400)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!on) return null
+  return (
+    <button type="button" className="title-fanfare" onClick={() => setOn(false)}>
+      <span className="rays" />
+      <span className="fanfare-badge">
+        <TitleIcon id={rank.id} />
+      </span>
+      <p className="cheer-word">おめでとう</p>
+      <p className="medal-line">{rank.name}</p>
+    </button>
   )
 }

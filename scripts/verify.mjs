@@ -97,6 +97,7 @@ async function play(selector) {
 try {
   await page.setViewport({ width: 915, height: 412, isLandscape: true })
   await page.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle0' })
+  await new Promise((resolve) => setTimeout(resolve, 700))
   const title = await page.$eval('h1', (el) => el.textContent.trim())
   if (title !== 'ポケスタ') throw new Error(title)
   const tiles = await page.$$eval('.tile', (els) =>
