@@ -4,7 +4,8 @@ import { Celebrate } from './Celebrate.tsx'
 import { Mascot } from './Mascot.tsx'
 import { BackHome } from './BackHome.tsx'
 import { recordClear, type GameId, type Rank } from './storage.ts'
-import { playSfx, playTone, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
+import { isSilent } from './settings.ts'
+import { buzzQuestion, playSfx, playTone, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
 
 export type ChoiceView = {
   id: string
@@ -75,7 +76,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
       if (cancel) return
       const ok = needsSpeech ? findVoice(lang) : true
       canSpeakRef.current = ok
-      setRounds(createRounds(ok))
+      setRounds(createRounds(ok && !isSilent()))
       setReady(true)
     })()
     return () => {
@@ -84,10 +85,16 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   }, [createRounds, lang, needsSpeech])
 
   useEffect(() => {
+    if (!ready || !rounds || phase !== 'ask' || !isSilent()) return
+    buzzQuestion()
+  }, [ready, rounds, phase, index])
+
+  useEffect(() => {
     if (!ready || !rounds || phase !== 'ask') {
       if (phase === 'done') stopSpeech()
       return
     }
+    if (isSilent()) return
     speak(rounds[index].speak, rounds[index].lang)
     if (rounds[index].tone) playTone(rounds[index].tone)
   }, [ready, rounds, phase, index, nonce])
@@ -105,7 +112,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
     setPopId(null)
     setShakeId(null)
     setIndex(0)
-    setRounds(createRounds(canSpeakRef.current))
+    setRounds(createRounds(canSpeakRef.current && !isSilent()))
     setPhase('ask')
     setNonce((n) => n + 1)
   }

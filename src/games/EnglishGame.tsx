@@ -5,7 +5,8 @@ import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
 import { shuffle, withDecoys } from '../round.ts'
 import { recordClear, type Rank } from '../storage.ts'
-import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
+import { isSilent } from '../settings.ts'
+import { buzzQuestion, playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const WORDS = [
   { id: 'apple', say: 'apple', ja: 'りんご', emoji: '🍎' },
@@ -47,14 +48,16 @@ type Step =
   | { kind: 'letter'; letter: Letter; choices: Letter[] }
 
 function buildSteps(): Step[] {
+  const silent = isSilent()
   const words = shuffle(WORDS)
-    .slice(0, 5)
+    .slice(0, silent ? 10 : 5)
     .map((word) => ({
       kind: 'word' as const,
       word,
       choices: withDecoys(WORDS, word, (item) => item.id),
       ask: Math.random() < 0.5 ? ('picture' as const) : ('spell' as const),
     }))
+  if (silent) return words
   const letters = shuffle(ALPHABET)
     .slice(0, 5)
     .map((letter) => ({
@@ -82,6 +85,11 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
     title: null,
   })
   const step = steps[index]
+
+  useEffect(() => {
+    if (phase !== 'ask' || !isSilent()) return
+    buzzQuestion()
+  }, [phase, index])
 
   useEffect(() => {
     if (phase !== 'ask') {

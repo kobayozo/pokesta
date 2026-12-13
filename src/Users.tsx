@@ -15,6 +15,33 @@ const FACES = ['#ff8fab', '#74c0fc', '#8ce99a', '#ffd43b', '#b197fc', '#ffa94d',
 
 const KEY_ROWS = ['あいうえおかきくけこ', 'さしすせそたちつてと', 'なにぬねのはひふへほ', 'まみむめもやゆよわをん', 'らりるれろっゃゅょー']
 
+const DAKU: Record<string, string> = {
+  か: 'が', き: 'ぎ', く: 'ぐ', け: 'げ', こ: 'ご',
+  さ: 'ざ', し: 'じ', す: 'ず', せ: 'ぜ', そ: 'ぞ',
+  た: 'だ', ち: 'ぢ', つ: 'づ', て: 'で', と: 'ど',
+  は: 'ば', ひ: 'び', ふ: 'ぶ', へ: 'べ', ほ: 'ぼ',
+  が: 'か', ぎ: 'き', ぐ: 'く', げ: 'け', ご: 'こ',
+  ざ: 'さ', じ: 'し', ず: 'す', ぜ: 'せ', ぞ: 'そ',
+  だ: 'た', ぢ: 'ち', づ: 'つ', で: 'て', ど: 'と',
+  ば: 'は', び: 'ひ', ぶ: 'ふ', べ: 'へ', ぼ: 'ほ',
+  ぱ: 'ば', ぴ: 'び', ぷ: 'ぶ', ぺ: 'べ', ぽ: 'ぼ',
+}
+
+const HANDAKU: Record<string, string> = {
+  は: 'ぱ', ひ: 'ぴ', ふ: 'ぷ', へ: 'ぺ', ほ: 'ぽ',
+  ぱ: 'は', ぴ: 'ひ', ぷ: 'ふ', ぺ: 'へ', ぽ: 'ほ',
+  ば: 'ぱ', び: 'ぴ', ぶ: 'ぷ', べ: 'ぺ', ぼ: 'ぽ',
+}
+
+function voiceMark(name: string, table: Record<string, string>): string {
+  const chars = [...name]
+  const last = chars[chars.length - 1]
+  const next = last ? table[last] : undefined
+  if (!next) return name
+  chars[chars.length - 1] = next
+  return chars.join('')
+}
+
 export function UserFace({ face }: { face: number }) {
   const color = FACES[face % FACES.length]
   return (
@@ -98,6 +125,12 @@ export function UserScreen({ onClose, onChange }: { onClose: () => void; onChang
         <div className="name-actions">
           <button type="button" className="name-key" onClick={() => setDraft({ ...draft, name: [...draft.name].slice(0, -1).join('') })}>
             けす
+          </button>
+          <button type="button" className="name-key mark" data-key="daku" aria-label="だくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, DAKU) })}>
+            が
+          </button>
+          <button type="button" className="name-key mark" data-key="handaku" aria-label="はんだくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, HANDAKU) })}>
+            ぱ
           </button>
           <button type="button" className="name-key save" data-save onClick={save}>
             できた

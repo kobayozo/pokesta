@@ -2,6 +2,7 @@ import type { RoundView } from '../Quiz.tsx'
 import { Piano, PianoTap, NOTES } from '../Piano.tsx'
 import { Quiz } from '../Quiz.tsx'
 import { ROUND_COUNT, buildAnswers, shuffle, withDecoys } from '../round.ts'
+import { isSilent } from '../settings.ts'
 
 const COLORS = [
   { id: 'aka', name: 'あか', hex: '#e53935', things: [{ name: 'りんご', emoji: '🍎' }, { name: 'いちご', emoji: '🍓' }, { name: 'ゆうびん', emoji: '📮' }] },
@@ -79,7 +80,7 @@ function promptFor(ask: Ask, answer: Color, thing: Thing) {
 function noteRounds(): RoundView[] {
   return buildAnswers(NOTES, 4, (item) => item.id).map((note) => {
     const options = withDecoys(NOTES, note, (item) => item.id)
-    const hear = Math.random() < 0.5
+    const hear = !isSilent() && Math.random() < 0.5
     if (hear) {
       return {
         speak: 'このおとは',

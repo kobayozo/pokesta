@@ -5,7 +5,8 @@ import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
 import { ROUND_COUNT, buildAnswers, shuffle, withDecoys } from '../round.ts'
 import { recordClear, type Rank } from '../storage.ts'
-import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
+import { isSilent } from '../settings.ts'
+import { buzzQuestion, playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const NUMBERS = [
   { id: '1', name: 'いち', digit: '1', count: 1 },
@@ -120,6 +121,11 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   })
   const timer = useRef<number | null>(null)
   const round = rounds[index]
+
+  useEffect(() => {
+    if (phase !== 'ask' || !isSilent()) return
+    buzzQuestion()
+  }, [phase, index])
 
   useEffect(() => {
     if (phase !== 'ask') {

@@ -1,3 +1,5 @@
+import { isSilent } from './settings.ts'
+
 export type SpeakLang = 'ja-JP' | 'en-US'
 
 const SOUNDS = ['correct', 'wrong', 'fanfare'] as const
@@ -42,6 +44,10 @@ export function prepareAudio(): Promise<void> {
 }
 
 export function playSfx(name: SoundName): void {
+  if (isSilent() && name === 'wrong') {
+    if (typeof navigator.vibrate === 'function') navigator.vibrate([28, 50, 28])
+    return
+  }
   const buffer = buffers.get(name)
   if (!ctx || !buffer) return
   const source = ctx.createBufferSource()
@@ -93,6 +99,7 @@ export function stopTone(): void {
 }
 
 export function playTone(freq: number): void {
+  if (isSilent()) return
   void (async () => {
     await prepareAudio()
     if (!ctx) return
@@ -128,7 +135,7 @@ export function stopSpeech(): void {
 }
 
 export function speak(text: string, lang: SpeakLang): void {
-  if (!text.trim()) return
+  if (isSilent() || !text.trim()) return
   const mine = ++ticket
   const say = (attempt: number) => {
     if (mine !== ticket) return
@@ -157,4 +164,9 @@ export function speak(text: string, lang: SpeakLang): void {
 
 export function vibrateOk(): void {
   if (typeof navigator.vibrate === 'function') navigator.vibrate(30)
+}
+
+export function buzzQuestion(): void {
+  if (!isSilent() || typeof navigator.vibrate !== 'function') return
+  navigator.vibrate(18)
 }

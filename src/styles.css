@@ -705,11 +705,16 @@ button {
 }
 .choice .time-phrase { font-size: clamp(18px, 3.8vh, 26px); }
 
-.user-pin {
+.home-tools {
   position: absolute;
   z-index: 3;
   top: max(8px, env(safe-area-inset-top));
   left: max(22px, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.user-pin {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -719,7 +724,21 @@ button {
   border-radius: 999px;
   background: #fff;
 }
+.settings-pin {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  border-width: 3px;
+  border-radius: 50%;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.gear { width: 22px; height: 22px; display: block; }
 .user-pin .user-face { width: 40px; height: 40px; }
+.sound-card { align-items: center; justify-content: center; gap: 6px; font-size: 18px; }
+.sound-note { margin: 0; text-align: center; font-size: clamp(16px, 3.4vh, 22px); }
 .user-pin-name { font-size: 18px; line-height: 1; }
 .user-face { width: 64px; height: 64px; display: block; }
 
@@ -813,4 +832,5 @@ button {
 }
 .name-actions { display: flex; gap: 8px; height: 42px; }
 .name-actions .name-key { font-size: 18px; }
+.name-key.mark { font-size: 26px; }
 .name-key.save { background: #ffe08a; }

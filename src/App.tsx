@@ -9,6 +9,7 @@ import { WeekGame } from './games/WeekGame.tsx'
 import { Mascot } from './Mascot.tsx'
 import { prepareAudio } from './speech.ts'
 import { TitleIcon } from './TitleIcon.tsx'
+import { GearIcon, SettingsScreen } from './Settings.tsx'
 import { UserFace, UserScreen } from './Users.tsx'
 import { activeUser, hanamaruLabel, medalName, RANKS, rankProgress, readClears, readHanamaru, type GameId } from './storage.ts'
 
@@ -39,6 +40,7 @@ function HanamaruMark() {
 function Home({ onPick }: { onPick: (id: GameId) => void }) {
   const [tick, setTick] = useState(0)
   const [picking, setPicking] = useState(false)
+  const [settings, setSettings] = useState(false)
   void tick
   const user = activeUser()
   const clears = readClears()
@@ -48,10 +50,15 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
   const stamped = TILES.some((tile) => marks[tile.id])
   return (
     <div className={stamped ? 'home has-hanamaru' : 'home'}>
-      <button type="button" className="user-pin" onClick={() => setPicking(true)}>
-        <UserFace face={user.face} />
-        <span className="user-pin-name">{user.name}</span>
-      </button>
+      <div className="home-tools">
+        <button type="button" className="user-pin" onClick={() => setPicking(true)}>
+          <UserFace face={user.face} />
+          <span className="user-pin-name">{user.name}</span>
+        </button>
+        <button type="button" className="settings-pin" aria-label="せってい" onClick={() => setSettings(true)}>
+          <GearIcon />
+        </button>
+      </div>
       <div className="titles" aria-label="しょうごう">
         {RANKS.filter((item) => total >= item.at).map((item) => (
           <span key={item.id} className={item.id === rank.id ? 'title-pin now' : 'title-pin'}>
@@ -102,6 +109,7 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
         ))}
       </div>
       {picking ? <UserScreen onClose={() => setPicking(false)} onChange={() => setTick((n) => n + 1)} /> : null}
+      {settings ? <SettingsScreen onClose={() => setSettings(false)} /> : null}
     </div>
   )
 }
