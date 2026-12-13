@@ -2,7 +2,9 @@ import type { RoundView } from '../Quiz.tsx'
 import { Quiz } from '../Quiz.tsx'
 import { ROUND_COUNT, buildAnswers, withDecoys } from '../round.ts'
 
-const SCENES = [
+type Scene = { id: string; say: string; voice?: string; choices: string[] }
+
+const SCENES: Scene[] = [
   { id: 'hands', say: 'てが よごれた', choices: ['あらう', 'なめる', 'ふくだけ'] },
   { id: 'rain', say: 'あめが ふった', choices: ['かさを さす', 'そとであそぶ', 'ねころぶ'] },
   { id: 'road', say: 'みちを わたる', choices: ['みてから わたる', 'はしって わたる', 'めをとじる'] },
@@ -22,14 +24,14 @@ const SCENES = [
   { id: 'signal', say: 'あかしんごうだ', choices: ['まつ', 'はしる', 'めを とじる'] },
   { id: 'knee', say: 'ひざを すりむいた', choices: ['おとなに いう', 'かくす', 'わらう'] },
   { id: 'shoe', say: 'くつが ぬげた', choices: ['はきなおす', 'ほうっておく', 'なげる'] },
-  { id: 'knock', say: 'へやに はいる', choices: ['ノックする', 'とびこむ', 'ドアを ける'] },
+  { id: 'knock', say: 'へやに はいる', voice: '部屋に入る', choices: ['ノックする', 'とびこむ', 'ドアを ける'] },
   { id: 'snack', say: 'おやつを たべるまえ', choices: ['てを あらう', 'そのまま たべる', 'ゆかに おく'] },
   { id: 'teeth', say: 'はを みがいた', choices: ['みずで ゆすぐ', 'ふくだけ', 'ねてしまう'] },
   { id: 'paper', say: 'かみくずが ある', choices: ['ごみばこへ', 'ポケットへ', 'ふきとばす'] },
   { id: 'cry', say: 'ともだちが ないている', choices: ['どうしたの', 'わらう', 'にげる'] },
   { id: 'slide', say: 'すべりだいの まえ', choices: ['じゅんばんを まつ', 'わりこむ', 'うしろから おす'] },
   { id: 'flower', say: 'はなが さいている', choices: ['みて たのしむ', 'つみとる', 'ふみつける'] },
-  { id: 'dark', say: 'よるで くらい', choices: ['おとなと いる', 'ひとりで そとへ', 'めを とじる'] },
+  { id: 'dark', say: 'よるで くらい', voice: '夜で、暗い', choices: ['おとなと いる', 'ひとりで そとへ', 'めを とじる'] },
   { id: 'hotdrink', say: 'あつい のみもの', choices: ['ふいてから のむ', 'すぐ のむ', 'こぼす'] },
   { id: 'book', say: 'えほんを よんだ', choices: ['もとの ばしょへ', 'ちらかす', 'やぶる'] },
   { id: 'help', say: 'にもつを もっている', choices: ['てつだう', 'みてるだけ', 'にげる'] },
@@ -50,7 +52,7 @@ function createRounds(): RoundView[] {
       (item) => item.id,
     )
     return {
-      speak: scene.say.replace(/\s+/g, ''),
+      speak: (scene.voice ?? scene.say).replace(/\s+/g, ''),
       lang: 'ja-JP' as const,
       prompt: (
         <>

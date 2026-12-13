@@ -13,8 +13,8 @@ const COLORS = [
   { id: 'murasaki', name: 'むらさき', hex: '#8e24aa', things: [{ name: 'ぶどう', emoji: '🍇' }, { name: 'なす', emoji: '🍆' }] },
   { id: 'pink', name: 'ぴんく', hex: '#f6c6dc', things: [{ name: 'はーと', emoji: '💗' }, { name: 'ぶた', emoji: '🐷' }, { name: 'さくら', emoji: '🌸' }] },
   { id: 'chairo', name: 'ちゃいろ', hex: '#8d6e63', things: [{ name: 'くま', emoji: '🐻' }, { name: 'どんぐり', emoji: '🌰' }, { name: 'ちょこ', emoji: '🍫' }] },
-  { id: 'kuro', name: 'くろ', hex: '#212121', things: [{ name: 'たま', emoji: '🎱' }, { name: 'ねこ', emoji: '🐈‍⬛' }, { name: 'かさ', emoji: '☂️' }] },
-  { id: 'shiro', name: 'しろ', hex: '#f5f5f5', things: [{ name: 'たまご', emoji: '🥚' }, { name: 'ゆき', emoji: '❄️' }, { name: 'うさぎ', emoji: '🐰' }] },
+  { id: 'kuro', name: 'くろ', hex: '#212121', things: [{ name: 'たま', emoji: '🎱' }, { name: 'こうもり', emoji: '🦇' }, { name: 'かさ', emoji: '☂️' }] },
+  { id: 'shiro', name: 'しろ', hex: '#f5f5f5', things: [{ name: 'ゆき', emoji: '❄️' }, { name: 'うさぎ', emoji: '🐰' }] },
   { id: 'hai', name: 'はいいろ', hex: '#9e9e9e', things: [{ name: 'ぞう', emoji: '🐘' }, { name: 'コアラ', emoji: '🐨' }] },
   { id: 'mizu', name: 'みずいろ', hex: '#c8f4ff', things: [{ name: 'みず', emoji: '💧' }, { name: 'こおり', emoji: '🧊' }] },
 ]
@@ -89,7 +89,7 @@ function noteRounds(): RoundView[] {
         prompt: (
           <>
             <p className="hint">この おとは？</p>
-            <Piano />
+            <Piano active={note.index} />
           </>
         ),
         answerId: note.id,

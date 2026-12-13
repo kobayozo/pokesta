@@ -1,7 +1,7 @@
 import type { RoundView } from '../Quiz.tsx'
 import { ClockFace } from '../ClockFace.tsx'
 import { Quiz } from '../Quiz.tsx'
-import { ROUND_COUNT, buildAnswers, shuffle } from '../round.ts'
+import { ROUND_COUNT, shuffle } from '../round.ts'
 
 const HOURS = ['', 'いちじ', 'にじ', 'さんじ', 'よじ', 'ごじ', 'ろくじ', 'しちじ', 'はちじ', 'くじ', 'じゅうじ', 'じゅういちじ', 'じゅうにじ']
 
@@ -51,17 +51,31 @@ function timeLabel(time: Time) {
   )
 }
 
+function nextTime(previous: string | null): Time {
+  const fresh = TIMES.filter((item) => item.id !== previous)
+  const easy = fresh.filter((item) => item.minute === 0 || item.minute === 30)
+  const pool = Math.random() < 0.75 ? easy : fresh
+  return pool[Math.floor(Math.random() * pool.length)]
+}
+
 function createRounds(): RoundView[] {
-  return buildAnswers(TIMES, ROUND_COUNT, (item) => item.id).map((item) => (Math.random() < 0.5 ? readClock(item) : pickClock(item)))
+  const answers: Time[] = []
+  let previous: string | null = null
+  for (let i = 0; i < ROUND_COUNT; i++) {
+    const item = nextTime(previous)
+    answers.push(item)
+    previous = item.id
+  }
+  return answers.map((item) => (Math.random() < 0.5 ? readClock(item) : pickClock(item)))
 }
 
 function readClock(item: Time): RoundView {
   return {
-    speak: 'なんじなんぷんかな',
+    speak: 'いま、なんじ、かな？',
     lang: 'ja-JP',
     prompt: (
       <>
-        <p className="hint">なんじ なんぷん？</p>
+        <p className="hint">いま なんじ かな？</p>
         <ClockFace hour={item.hour} minute={item.minute} />
       </>
     ),
