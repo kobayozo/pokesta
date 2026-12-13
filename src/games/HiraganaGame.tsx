@@ -2,27 +2,45 @@ import type { RoundView } from '../Quiz.tsx'
 import { Quiz } from '../Quiz.tsx'
 import { ROUND_COUNT, buildAnswers, withDecoys } from '../round.ts'
 
-const LETTERS = ['あ','い','う','え','お','か','き','く','け','こ','さ','し','す','せ','そ','た','ち','つ','て','と','な','に','ぬ','ね','の','は','ひ','ふ','へ','ほ','ま','み','む','め','も','や','ゆ','よ','ら','り','る','れ','ろ','わ','を','ん']
+const PAIRS = [
+  ['あ', 'ア'], ['い', 'イ'], ['う', 'ウ'], ['え', 'エ'], ['お', 'オ'],
+  ['か', 'カ'], ['き', 'キ'], ['く', 'ク'], ['け', 'ケ'], ['こ', 'コ'],
+  ['さ', 'サ'], ['し', 'シ'], ['す', 'ス'], ['せ', 'セ'], ['そ', 'ソ'],
+  ['た', 'タ'], ['ち', 'チ'], ['つ', 'ツ'], ['て', 'テ'], ['と', 'ト'],
+  ['な', 'ナ'], ['に', 'ニ'], ['ぬ', 'ヌ'], ['ね', 'ネ'], ['の', 'ノ'],
+  ['は', 'ハ'], ['ひ', 'ヒ'], ['ふ', 'フ'], ['へ', 'ヘ'], ['ほ', 'ホ'],
+  ['ま', 'マ'], ['み', 'ミ'], ['む', 'ム'], ['め', 'メ'], ['も', 'モ'],
+  ['や', 'ヤ'], ['ゆ', 'ユ'], ['よ', 'ヨ'],
+  ['ら', 'ラ'], ['り', 'リ'], ['る', 'ル'], ['れ', 'レ'], ['ろ', 'ロ'],
+  ['わ', 'ワ'], ['を', 'ヲ'], ['ん', 'ン'],
+] as const
+
+const LETTERS = PAIRS.flatMap(([hira, kata]) => [
+  { id: hira, char: hira, say: hira, script: 'hira' as const },
+  { id: kata, char: kata, say: hira, script: 'kata' as const },
+])
 
 function createHiraganaRounds(canSpeak: boolean): RoundView[] {
-  return buildAnswers(LETTERS, ROUND_COUNT, (item) => item).map((answer) => {
-    const hear = canSpeak && Math.random() < 0.55
+  return buildAnswers(LETTERS, ROUND_COUNT, (item) => item.id).map((answer) => {
+    const hear = canSpeak && Math.random() < 0.5
+    const pool = hear ? LETTERS.filter((item) => item.script === answer.script) : LETTERS
+    const scriptName = answer.script === 'kata' ? 'カタカナ' : 'ひらがな'
     return {
-      speak: answer,
+      speak: answer.say,
       lang: 'ja-JP' as const,
       prompt: hear ? (
-        <p className="hint">きいて おして</p>
+        <p className="hint">{scriptName}を きいて</p>
       ) : (
         <>
           <p className="hint">おなじ もじ</p>
-          <p className="prompt-word">{answer}</p>
+          <p className="prompt-word">{answer.char}</p>
         </>
       ),
-      answerId: answer,
-      choices: withDecoys(LETTERS, answer, (item) => item).map((item) => ({
-        id: item,
-        label: item,
-        node: <span className="letter">{item}</span>,
+      answerId: answer.id,
+      choices: withDecoys(pool, answer, (item) => item.id).map((item) => ({
+        id: item.id,
+        label: item.char,
+        node: <span className="letter">{item.char}</span>,
       })),
     }
   })
@@ -32,7 +50,7 @@ export function HiraganaGame({ onHome }: { onHome: () => void }) {
   return (
     <Quiz
       gameId="hiragana"
-      title="ひらがな"
+      title="もじ"
       lang="ja-JP"
       needsSpeech
       choiceClass="balloon"

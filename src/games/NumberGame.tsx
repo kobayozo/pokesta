@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
 import { ROUND_COUNT, buildAnswers, withDecoys } from '../round.ts'
-import { addClear } from '../storage.ts'
+import { addClear, readClears } from '../storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const NUMBERS = [
@@ -61,7 +61,9 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   const [shakeId, setShakeId] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const locked = useRef(false)
+  const misses = useRef(0)
   const tapsRef = useRef(0)
+  const [score, setScore] = useState({ perfect: false, clears: 0 })
   const timer = useRef<number | null>(null)
   const round = rounds[index]
 
@@ -82,6 +84,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   function again() {
     if (timer.current !== null) window.clearTimeout(timer.current)
     locked.current = false
+    misses.current = 0
     tapsRef.current = 0
     setTaps(0)
     setPopId(null)
@@ -100,6 +103,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
       locked.current = false
       if (index + 1 >= rounds.length) {
         addClear('number')
+        setScore({ perfect: misses.current === 0, clears: readClears().number })
         setPhase('done')
         playSfx('fanfare')
         return
@@ -126,6 +130,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   function pick(id: string) {
     if (locked.current || phase !== 'ask' || round.kind === 'count') return
     if (id !== round.item.id) {
+      misses.current += 1
       playSfx('wrong')
       setShakeId(null)
       requestAnimationFrame(() => setShakeId(id))
@@ -144,7 +149,7 @@ export function NumberGame({ onHome }: { onHome: () => void }) {
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
       </div>
     )
   }

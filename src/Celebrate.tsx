@@ -1,6 +1,18 @@
 import { Mascot } from './Mascot.tsx'
+import { freshMedal } from './storage.ts'
 
-export function Celebrate({ onAgain, onHome }: { onAgain: () => void; onHome: () => void }) {
+export function Celebrate({
+  onAgain,
+  onHome,
+  perfect = false,
+  clears = 0,
+}: {
+  onAgain: () => void
+  onHome: () => void
+  perfect?: boolean
+  clears?: number
+}) {
+  const medal = freshMedal(clears)
   return (
     <div className="done">
       <div className="sky" aria-hidden="true">
@@ -15,7 +27,9 @@ export function Celebrate({ onAgain, onHome }: { onAgain: () => void; onHome: ()
         ))}
       </div>
       <Mascot mood="cheer" />
-      <p className="yay">よくできたね</p>
+      <p className="yay">{perfect ? 'はなまる！' : 'よくできたね'}</p>
+      {medal ? <p className="medal-line">{medal}メダル！</p> : null}
+      {perfect ? <p className="hint">ぜんもん せいかい</p> : null}
       <div className="done-actions">
         <button type="button" className="text-btn again" onClick={onAgain}>
           もういっかい

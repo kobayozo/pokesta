@@ -30,8 +30,9 @@ await page.evaluateOnNewDocument(() => {
 const games = [
   { sel: '.tile.iro', label: 'いろ' },
   { sel: '.tile.kazu', label: 'かず' },
-  { sel: '.tile.kana', label: 'ひらがな' },
+  { sel: '.tile.kana', label: 'もじ' },
   { sel: '.tile.eigo', label: 'えいご' },
+  { sel: '.tile.kurashi', label: 'どうする' },
 ]
 
 async function play(selector) {
@@ -83,7 +84,7 @@ async function play(selector) {
     }
   }
   const yay = await page.$eval('.yay', (el) => el.textContent)
-  if (yay !== 'よくできたね') throw new Error(yay)
+  if (yay !== 'よくできたね' && yay !== 'はなまる！') throw new Error(yay)
   const burst = await page.$$('.sky i')
   if (burst.length < 10) throw new Error(`${selector} celebration stars ${burst.length}`)
   await page.evaluate(() => {
@@ -104,7 +105,7 @@ try {
       return { y: Math.round(box.y), h: Math.round(box.height), text: el.querySelector('.tile-label').textContent }
     }),
   )
-  if (tiles.map((tile) => tile.text).join(',') !== 'いろ,かず,ひらがな,えいご') throw new Error(JSON.stringify(tiles))
+  if (tiles.map((tile) => tile.text).join(',') !== 'いろ,かず,もじ,えいご,どうする') throw new Error(JSON.stringify(tiles))
   const ys = tiles.map((tile) => tile.y)
   if (Math.max(...ys) - Math.min(...ys) > 8) throw new Error(`tiles not in one row ${JSON.stringify(tiles)}`)
   if (tiles.some((tile) => tile.h < 120)) throw new Error(`tile height ${JSON.stringify(tiles)}`)
@@ -112,9 +113,9 @@ try {
   for (const game of games) await play(game.sel)
 
   const stars = await page.$$eval('.hoshi', (els) => els.map((el) => el.textContent.trim()))
-  if (stars.join(',') !== '1,1,1,1') throw new Error(stars.join(','))
+  if (stars.join(',') !== '1,1,1,1,1') throw new Error(stars.join(','))
   const piles = await page.$$eval('.hoshi-pile', (els) => els.map((el) => el.querySelectorAll('.star').length))
-  if (piles.join(',') !== '1,1,1,1') throw new Error(`piles ${piles.join(',')}`)
+  if (piles.join(',') !== '1,1,1,1,1') throw new Error(`piles ${piles.join(',')}`)
   const spoken = await page.evaluate(() => window.__spoken ?? [])
   await page.reload({ waitUntil: 'networkidle0' })
   const kept = await page.$$eval('.hoshi', (els) => els.map((el) => el.textContent.trim()))

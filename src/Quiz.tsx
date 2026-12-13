@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Celebrate } from './Celebrate.tsx'
 import { Mascot } from './Mascot.tsx'
-import { addClear, type GameId } from './storage.ts'
+import { addClear, readClears, type GameId } from './storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk, whenVoices, findVoice, type SpeakLang } from './speech.ts'
 
 export type ChoiceView = {
@@ -50,7 +50,9 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   const [nonce, setNonce] = useState(0)
   const canSpeakRef = useRef(true)
   const locked = useRef(false)
+  const misses = useRef(0)
   const timer = useRef<number | null>(null)
+  const [score, setScore] = useState({ perfect: false, clears: 0 })
 
   useEffect(() => {
     let cancel = false
@@ -84,6 +86,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   function again() {
     if (timer.current !== null) window.clearTimeout(timer.current)
     locked.current = false
+    misses.current = 0
     setPopId(null)
     setShakeId(null)
     setIndex(0)
@@ -96,6 +99,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
     if (!rounds || phase !== 'ask' || locked.current) return
     const round = rounds[index]
     if (id !== round.answerId) {
+      misses.current += 1
       playSfx('wrong')
       setShakeId(null)
       requestAnimationFrame(() => setShakeId(id))
@@ -113,6 +117,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
       locked.current = false
       if (index + 1 >= rounds.length) {
         addClear(gameId)
+        setScore({ perfect: misses.current === 0, clears: readClears()[gameId] })
         setPhase('done')
         playSfx('fanfare')
         return
@@ -132,7 +137,7 @@ export function Quiz({ gameId, title, lang, needsSpeech, choiceClass = '', creat
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
       </div>
     )
   }

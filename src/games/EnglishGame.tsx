@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Celebrate } from '../Celebrate.tsx'
 import { Mascot } from '../Mascot.tsx'
 import { shuffle, withDecoys } from '../round.ts'
-import { addClear } from '../storage.ts'
+import { addClear, readClears } from '../storage.ts'
 import { playSfx, speak, stopSpeech, vibrateOk } from '../speech.ts'
 
 const WORDS = [
@@ -21,22 +21,37 @@ const WORDS = [
   { id: 'milk', say: 'milk', ja: 'みるく', emoji: '🥛' },
 ]
 
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((letter) => ({ id: letter, say: letter }))
+
 type Word = (typeof WORDS)[number]
+type Letter = (typeof ALPHABET)[number]
 
 type Step =
   | { kind: 'teach'; word: Word }
   | { kind: 'picture'; word: Word; choices: Word[] }
   | { kind: 'spell'; word: Word; choices: Word[] }
+  | { kind: 'letter'; letter: Letter; choices: Letter[]; hear: boolean }
 
 function buildSteps(): Step[] {
-  return shuffle(WORDS)
-    .slice(0, 6)
-    .flatMap((word) => {
+  const wordBlocks = shuffle(WORDS)
+    .slice(0, 4)
+    .map((word) => {
       const choices = withDecoys(WORDS, word, (item) => item.id)
       const find: Step =
         Math.random() < 0.5 ? { kind: 'picture', word, choices } : { kind: 'spell', word, choices }
       return [{ kind: 'teach' as const, word }, find]
     })
+  const letterBlocks = shuffle(ALPHABET)
+    .slice(0, 4)
+    .map((letter) => [
+      {
+        kind: 'letter' as const,
+        letter,
+        choices: withDecoys(ALPHABET, letter, (item) => item.id),
+        hear: Math.random() < 0.5,
+      },
+    ])
+  return shuffle([...wordBlocks, ...letterBlocks]).flat()
 }
 
 export function EnglishGame({ onHome }: { onHome: () => void }) {
@@ -47,7 +62,9 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   const [shakeId, setShakeId] = useState<string | null>(null)
   const [nonce, setNonce] = useState(0)
   const locked = useRef(false)
+  const misses = useRef(0)
   const timer = useRef<number | null>(null)
+  const [score, setScore] = useState({ perfect: false, clears: 0 })
   const step = steps[index]
 
   useEffect(() => {
@@ -55,7 +72,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
       stopSpeech()
       return
     }
-    speak(step.word.say, 'en-US')
+    speak(step.kind === 'letter' ? step.letter.say : step.word.say, 'en-US')
   }, [phase, index, nonce, step])
 
   useEffect(() => {
@@ -70,6 +87,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
       locked.current = false
       if (index + 1 >= steps.length) {
         addClear('english')
+        setScore({ perfect: misses.current === 0, clears: readClears().english })
         setPhase('done')
         playSfx('fanfare')
         return
@@ -81,6 +99,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   function again() {
     if (timer.current !== null) window.clearTimeout(timer.current)
     locked.current = false
+    misses.current = 0
     setPopId(null)
     setShakeId(null)
     setSteps(buildSteps())
@@ -102,7 +121,9 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
 
   function pick(id: string) {
     if (phase !== 'ask' || locked.current || step.kind === 'teach') return
-    if (id !== step.word.id) {
+    const answer = step.kind === 'letter' ? step.letter.id : step.word.id
+    if (id !== answer) {
+      misses.current += 1
       playSfx('wrong')
       setShakeId(null)
       requestAnimationFrame(() => setShakeId(id))
@@ -115,7 +136,7 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
   if (phase === 'done') {
     return (
       <div className="stage">
-        <Celebrate onAgain={again} onHome={onHome} />
+        <Celebrate onAgain={again} onHome={onHome} perfect={score.perfect} clears={score.clears} />
       </div>
     )
   }
@@ -130,6 +151,31 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
           <span className="ja-gloss">{step.word.ja}</span>
         </span>
       </button>
+    )
+  } else if (step.kind === 'letter') {
+    board = (
+      <section className="choices">
+        {step.choices.map((choice) => {
+          const pop = popId === choice.id
+          const shake = shakeId === choice.id
+          const className = ['choice', pop ? 'pop' : '', shake ? 'shake' : ''].filter(Boolean).join(' ')
+          return (
+            <button
+              key={choice.id}
+              type="button"
+              className={className}
+              data-correct={choice.id === step.letter.id ? 'true' : 'false'}
+              aria-label={choice.say}
+              onClick={() => pick(choice.id)}
+            >
+              <span className="pop-face">
+                <span className="spell big-letter">{choice.say}</span>
+              </span>
+              {pop ? <StarBits /> : null}
+            </button>
+          )
+        })}
+      </section>
     )
   } else {
     board = (
@@ -163,7 +209,16 @@ export function EnglishGame({ onHome }: { onHome: () => void }) {
       <div className={step.kind === 'teach' ? 'play teach' : 'play'} data-round={index} data-total={steps.length} data-game="えいご">
         <section className="prompt">
           <Mascot mood={popId ? 'happy' : shakeId ? 'wiggle' : 'idle'} />
-          {step.kind === 'spell' ? (
+          {step.kind === 'letter' ? (
+            step.hear ? (
+              <p className="hint">アルファベットを きいて</p>
+            ) : (
+              <>
+                <p className="hint">この もじ</p>
+                <p className="en-word">{step.letter.say}</p>
+              </>
+            )
+          ) : step.kind === 'spell' ? (
             <>
               <p className="pic">{step.word.emoji}</p>
               <p className="ja-gloss">{step.word.ja}</p>

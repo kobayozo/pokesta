@@ -3,19 +3,23 @@ import { ColorGame } from './games/ColorGame.tsx'
 import { EnglishGame } from './games/EnglishGame.tsx'
 import { HiraganaGame } from './games/HiraganaGame.tsx'
 import { NumberGame } from './games/NumberGame.tsx'
+import { SituationGame } from './games/SituationGame.tsx'
 import { Mascot } from './Mascot.tsx'
 import { prepareAudio } from './speech.ts'
-import { readClears, type GameId } from './storage.ts'
+import { medalName, rankProgress, readClears, type GameId } from './storage.ts'
 
 const TILES: { id: GameId; label: string; mark: string; className: string }[] = [
   { id: 'color', label: 'いろ', mark: '🎨', className: 'tile iro' },
   { id: 'number', label: 'かず', mark: '🍎', className: 'tile kazu' },
-  { id: 'hiragana', label: 'ひらがな', mark: 'あ', className: 'tile kana' },
+  { id: 'hiragana', label: 'もじ', mark: 'あ', className: 'tile kana' },
   { id: 'english', label: 'えいご', mark: 'ABC', className: 'tile eigo' },
+  { id: 'situation', label: 'どうする', mark: '？', className: 'tile kurashi' },
 ]
 
 function Home({ onPick }: { onPick: (id: GameId) => void }) {
   const clears = readClears()
+  const total = TILES.reduce((sum, tile) => sum + clears[tile.id], 0)
+  const rank = rankProgress(total)
   return (
     <div className="home">
       <header className="brand">
@@ -23,6 +27,7 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
         <div>
           <h1>ポケスタ</h1>
           <p className="brand-en">Pocket Study</p>
+          <p className="rank">{rank.next ? `${rank.name}　${rank.next}まで あと${rank.left}` : rank.name}</p>
         </div>
       </header>
       <div className="tiles">
@@ -40,8 +45,9 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
             <span className="tile-label">{tile.label}</span>
             <span className="hoshi-box">
               <span className="hoshi">{clears[tile.id]}</span>
+              {medalName(clears[tile.id]) ? <span className="medal">{medalName(clears[tile.id])}</span> : null}
               <span className="hoshi-pile" aria-hidden="true">
-                {Array.from({ length: clears[tile.id] }, (_, i) => (
+                {Array.from({ length: Math.min(clears[tile.id], 8) }, (_, i) => (
                   <span key={i} className="star">★</span>
                 ))}
               </span>
@@ -57,7 +63,8 @@ function GameScreen({ id, onHome }: { id: GameId; onHome: () => void }) {
   if (id === 'color') return <ColorGame onHome={onHome} />
   if (id === 'number') return <NumberGame onHome={onHome} />
   if (id === 'hiragana') return <HiraganaGame onHome={onHome} />
-  return <EnglishGame onHome={onHome} />
+  if (id === 'english') return <EnglishGame onHome={onHome} />
+  return <SituationGame onHome={onHome} />
 }
 
 export default function App() {
