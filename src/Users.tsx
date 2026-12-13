@@ -54,6 +54,23 @@ export function UserFace({ face }: { face: number }) {
   )
 }
 
+function DotsMark() {
+  return (
+    <svg className="voice-mark daku" viewBox="0 0 64 44" aria-hidden="true">
+      <path d="M26 38 L14 6" />
+      <path d="M50 38 L38 6" />
+    </svg>
+  )
+}
+
+function RingMark() {
+  return (
+    <svg className="voice-mark handaku" viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="12.5" />
+    </svg>
+  )
+}
+
 type Draft = { id: string | null; name: string; face: number }
 
 export function UserScreen({ onClose, onChange }: { onClose: () => void; onChange: () => void }) {
@@ -127,10 +144,10 @@ export function UserScreen({ onClose, onChange }: { onClose: () => void; onChang
             けす
           </button>
           <button type="button" className="name-key mark" data-key="daku" aria-label="だくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, DAKU) })}>
-            が
+            <DotsMark />
           </button>
           <button type="button" className="name-key mark" data-key="handaku" aria-label="はんだくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, HANDAKU) })}>
-            ぱ
+            <RingMark />
           </button>
           <button type="button" className="name-key save" data-save onClick={save}>
             できた

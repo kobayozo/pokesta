@@ -735,7 +735,7 @@ button {
   display: grid;
   place-items: center;
 }
-.gear { width: 22px; height: 22px; display: block; }
+.gear { width: 24px; height: 24px; display: block; }
 .user-pin .user-face { width: 40px; height: 40px; }
 .sound-card { align-items: center; justify-content: center; gap: 6px; font-size: 18px; }
 .sound-note { margin: 0; text-align: center; font-size: clamp(16px, 3.4vh, 22px); }
@@ -832,5 +832,8 @@ button {
 }
 .name-actions { display: flex; gap: 8px; height: 42px; }
 .name-actions .name-key { font-size: 18px; }
-.name-key.mark { font-size: 26px; }
+.name-key.mark { flex: 0 0 52px; display: grid; place-items: center; padding: 0; }
+.voice-mark { display: block; overflow: visible; }
+.voice-mark.daku { width: 28px; height: 16px; fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: butt; }
+.voice-mark.handaku { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 7; }
 .name-key.save { background: #ffe08a; }
