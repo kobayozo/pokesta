@@ -37,6 +37,8 @@ const MARKS = ['🍎', '⭐', '🐟', '🌸', '🍊', '🍀']
 
 const SPOKEN = ['ぜろ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう', 'じゅう']
 
+const KAI = ['', 'いっかい', 'にかい', 'さんかい', 'よんかい', 'ごかい', 'ろっかい', 'ななかい', 'はっかい', 'きゅうかい', 'じゅっかい']
+
 function mathRound(kind: 'add' | 'sub', a: number, b: number): Round {
   const answer = kind === 'add' ? a + b : a - b
   const options = shuffle([answer, ...shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((n) => n !== answer)).slice(0, 2)])
@@ -73,7 +75,11 @@ function spoken(round: Round): string {
   if (round.kind === 'add') return `${SPOKEN[round.a]}、たす、${SPOKEN[round.b]}`
   if (round.kind === 'sub') return `${SPOKEN[round.a]}、ひく、${SPOKEN[round.b]}`
   if (round.kind === 'more') return 'どっちがおおい'
-  return round.item.name
+  if (round.kind === 'pick') return 'なんこかな'
+  if (round.kind === 'read') return 'このかずは'
+  if (round.kind === 'group') return `このかずは、${round.item.name}`
+  if (round.kind === 'digit') return `すうじはどれ、${round.item.name}`
+  return `${KAI[round.item.count]}、おしてね`
 }
 
 function createRounds(): Round[] {

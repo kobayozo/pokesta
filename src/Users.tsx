@@ -13,7 +13,19 @@ import {
 
 const FACES = ['#ff8fab', '#74c0fc', '#8ce99a', '#ffd43b', '#b197fc', '#ffa94d', '#66d9e8', '#ff8787']
 
-const KEY_ROWS = ['あいうえおかきくけこ', 'さしすせそたちつてと', 'なにぬねのはひふへほ', 'まみむめもやゆよわをん', 'らりるれろっゃゅょー']
+const PHONE_KEYS = [
+  ['あ', 'い', 'う', 'え', 'お'],
+  ['か', 'き', 'く', 'け', 'こ'],
+  ['さ', 'し', 'す', 'せ', 'そ'],
+  ['た', 'ち', 'つ', 'て', 'と'],
+  ['な', 'に', 'ぬ', 'ね', 'の'],
+  ['は', 'ひ', 'ふ', 'へ', 'ほ'],
+  ['ま', 'み', 'む', 'め', 'も'],
+  ['や', 'ゆ', 'よ'],
+  ['ら', 'り', 'る', 'れ', 'ろ'],
+  ['っ', 'ゃ', 'ゅ', 'ょ'],
+  ['わ', 'を', 'ん', 'ー'],
+]
 
 const DAKU: Record<string, string> = {
   か: 'が', き: 'ぎ', く: 'ぐ', け: 'げ', こ: 'ご',
@@ -123,11 +135,11 @@ export function UserScreen({ onClose, onChange }: { onClose: () => void; onChang
         </div>
         <p className="name-preview">{draft.name || 'なまえ'}</p>
         <div className="key-rows">
-          {KEY_ROWS.map((row) => (
-            <div key={row} className="key-row">
-              {[...row].map((char, index) => (
+          {PHONE_KEYS.map((group) => (
+            <div key={group[0]} className="key-row">
+              {group.map((char) => (
                 <button
-                  key={`${char}-${index}`}
+                  key={char}
                   type="button"
                   className="name-key"
                   data-key={char}
@@ -138,16 +150,18 @@ export function UserScreen({ onClose, onChange }: { onClose: () => void; onChang
               ))}
             </div>
           ))}
+          <div className="key-row">
+            <button type="button" className="name-key mark" data-key="daku" aria-label="だくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, DAKU) })}>
+              <DotsMark />
+            </button>
+            <button type="button" className="name-key mark" data-key="handaku" aria-label="はんだくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, HANDAKU) })}>
+              <RingMark />
+            </button>
+          </div>
         </div>
         <div className="name-actions">
           <button type="button" className="name-key" onClick={() => setDraft({ ...draft, name: [...draft.name].slice(0, -1).join('') })}>
             けす
-          </button>
-          <button type="button" className="name-key mark" data-key="daku" aria-label="だくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, DAKU) })}>
-            <DotsMark />
-          </button>
-          <button type="button" className="name-key mark" data-key="handaku" aria-label="はんだくてん" onClick={() => setDraft({ ...draft, name: voiceMark(draft.name, HANDAKU) })}>
-            <RingMark />
           </button>
           <button type="button" className="name-key save" data-save onClick={save}>
             できた
@@ -176,7 +190,8 @@ export function UserScreen({ onClose, onChange }: { onClose: () => void; onChang
             canRemove={users.length > 1}
             onPick={() => {
               selectUser(user.id)
-              refresh()
+              onChange()
+              onClose()
             }}
             onRename={() => {
               setDraft({ id: user.id, name: user.name, face: user.face })

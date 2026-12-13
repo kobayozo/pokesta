@@ -220,7 +220,7 @@ try {
   await page.click('.user-pin')
   await page.waitForSelector('[data-user-id="u1"]')
   await page.$eval('[data-user-id="u1"] .user-main', (el) => el.click())
-  await page.click('.user-back')
+  await page.waitForSelector('.tile.iro')
   const restored = await page.$eval('.tile.iro .hoshi', (el) => el.textContent.trim())
   if (restored !== '4') throw new Error(`restored ${restored}`)
   await page.evaluate(() => localStorage.clear())

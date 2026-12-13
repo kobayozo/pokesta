@@ -34,7 +34,7 @@ function colorRounds(): RoundView[] {
     const shown = new Map(options.map((item) => [item.id, thingOf(item)]))
     const focus = shown.get(answer.id) ?? answer.things[0]
     return {
-      speak: ask === 'paint' ? focus.name : answer.name,
+      speak: questionSpeech(ask, answer, focus),
       lang: 'ja-JP' as const,
       prompt: promptFor(ask, answer, focus),
       answerId: answer.id,
@@ -46,6 +46,13 @@ function colorRounds(): RoundView[] {
       })),
     }
   })
+}
+
+function questionSpeech(ask: Ask, answer: Color, thing: Thing): string {
+  if (ask === 'word') return 'このいろは'
+  if (ask === 'thing') return `${answer.name}のもの`
+  if (ask === 'paint') return `なにいろ、${thing.name}`
+  return answer.name
 }
 
 function promptFor(ask: Ask, answer: Color, thing: Thing) {

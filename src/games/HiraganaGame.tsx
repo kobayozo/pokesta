@@ -78,7 +78,7 @@ const KANJI = [
 
 function traceRound(answer: (typeof LETTERS)[number]): RoundView {
   return {
-    speak: answer.say,
+    speak: 'じゅんばんになぞって',
     lang: 'ja-JP',
     prompt: (
     <p className="hint">
@@ -109,7 +109,7 @@ function kanaRounds(canSpeak: boolean): RoundView[] {
     const match = hear ? answer : (pool.find((item) => item.say === answer.say) ?? answer)
     const scriptName = (hear ? answer.script : other) === 'kata' ? 'カタカナ' : 'ひらがな'
     return {
-      speak: answer.say,
+      speak: hear ? answer.say : 'おなじよみ',
       lang: 'ja-JP' as const,
       prompt: hear ? (
         <p className="hint">{scriptName}を きいて</p>
@@ -133,7 +133,7 @@ function kanjiRounds(): RoundView[] {
   return buildAnswers(KANJI, 4, (item) => item.id).map((answer) => {
     const options = withDecoys(KANJI, answer, (item) => item.id)
     return {
-      speak: `${answer.mean.replaceAll(' ', '')}、どれかな`,
+      speak: `このかんじは、${answer.mean.replaceAll(' ', '')}`,
       lang: 'ja-JP' as const,
       choiceClass: 'plain',
       prompt: (

@@ -874,8 +874,15 @@ button {
 .face-pick .user-face { width: 36px; height: 36px; }
 .face-pick.on { background: #fff; }
 .name-preview { margin: 0; text-align: center; font-size: clamp(22px, 5vh, 32px); min-height: 1.2em; }
-.key-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
-.key-row { flex: 1; min-height: 0; display: flex; gap: 4px; }
+.key-rows {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.key-row { min-height: 0; display: flex; gap: 3px; }
 .name-key {
   flex: 1;
   min-width: 0;
@@ -884,11 +891,11 @@ button {
   border-width: 2px;
   border-radius: 10px;
   background: #fff;
-  font-size: 16px;
+  font-size: clamp(15px, 3.2vh, 22px);
 }
 .name-actions { display: flex; gap: 8px; height: 42px; }
 .name-actions .name-key { font-size: 18px; }
-.name-key.mark { flex: 0 0 52px; display: grid; place-items: center; padding: 0; }
+.name-key.mark { flex: 1; display: grid; place-items: center; padding: 0; }
 .voice-mark { display: block; overflow: visible; }
 .voice-mark.daku { width: 28px; height: 16px; fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: butt; }
 .voice-mark.handaku { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 7; }
