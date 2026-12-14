@@ -71,7 +71,7 @@ function createRounds(): RoundView[] {
 
 function readClock(item: Time): RoundView {
   return {
-    speak: 'いま、なんじ、かな？',
+    speak: 'いまなんじかな？',
     lang: 'ja-JP',
     prompt: (
       <>

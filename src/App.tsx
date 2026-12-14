@@ -118,8 +118,12 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
             <span className="hoshi-box">
               <span className="hoshi">{clears[tile.id]}</span>
               {medal ? <span className={niji ? 'medal niji' : 'medal'}>{medal}</span> : null}
-              <span className={niji ? 'hoshi-pile niji' : 'hoshi-pile'} aria-hidden="true">
-                {Array.from({ length: Math.min(clears[tile.id], 8) }, (_, i) => (
+              <span
+                className={niji ? 'hoshi-pile niji' : 'hoshi-pile'}
+                style={{ ['--star' as string]: `${starSize(clears[tile.id])}px` }}
+                aria-hidden="true"
+              >
+                {Array.from({ length: clears[tile.id] }, (_, i) => (
                   <span key={i} className="star">★</span>
                 ))}
               </span>
@@ -133,6 +137,15 @@ function Home({ onPick }: { onPick: (id: GameId) => void }) {
       {settings ? <SettingsScreen onClose={() => setSettings(false)} /> : null}
     </div>
   )
+}
+
+function starSize(count: number): number {
+  for (const size of [22, 18, 15, 12, 10]) {
+    const cols = Math.max(1, Math.floor(98 / (size + 3)))
+    const rows = Math.ceil(Math.max(count, 1) / cols)
+    if (rows * (size + 2) <= 96) return size
+  }
+  return 10
 }
 
 function GameScreen({ id, onHome }: { id: GameId; onHome: () => void }) {

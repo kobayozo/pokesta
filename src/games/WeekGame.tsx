@@ -22,11 +22,15 @@ function createRounds(): RoundView[] {
 function named(day: Day): RoundView {
   const options = withDecoys(DAYS, day, (item) => item.id)
   return {
-    speak: 'なんようび',
+    speak: 'これはなんようびかな？',
     lang: 'ja-JP',
     prompt: (
       <>
-        <p className="hint">なんようび？</p>
+        <p className="hint">
+          これは
+          <br />
+          なんようびかな？
+        </p>
         <Calendar active={day.col} />
       </>
     ),

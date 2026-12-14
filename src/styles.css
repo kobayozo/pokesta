@@ -148,7 +148,7 @@ button {
 .hoshi { font-size: clamp(26px, 6vh, 36px); line-height: 1; }
 .hoshi-pile {
   min-height: 0;
-  max-height: 84px;
+  max-height: 104px;
   width: 100%;
   display: flex;
   flex-flow: row wrap-reverse;
@@ -159,7 +159,7 @@ button {
 }
 .star {
   color: #ffc107;
-  font-size: 22px;
+  font-size: var(--star, 22px);
   line-height: 1;
   -webkit-text-stroke: 1px #2a2118;
 }
@@ -200,6 +200,7 @@ button {
     radial-gradient(circle at 84% 70%, #fff 0 1.4px, transparent 2.1px);
   animation: niji-spark 1.05s ease-in-out infinite;
 }
+.hoshi-pile.niji { overflow: visible; padding-bottom: 8px; margin-bottom: -8px; }
 .hoshi-pile.niji .star { animation: niji-twinkle 1.25s ease-in-out infinite; }
 .hoshi-pile.niji .star:nth-child(5n + 1) { color: #ff6b6b; }
 .hoshi-pile.niji .star:nth-child(5n + 2) { color: #ffd43b; animation-delay: 0.12s; }
@@ -378,8 +379,12 @@ button {
 }
 .rays {
   position: absolute;
-  width: 160%;
-  height: 160%;
+  left: 50%;
+  top: 50%;
+  width: 160vmax;
+  height: 160vmax;
+  translate: -50% -50%;
+  border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.55) 0 10deg, transparent 10deg 22deg);
   animation: spin 9s linear infinite;
 }
